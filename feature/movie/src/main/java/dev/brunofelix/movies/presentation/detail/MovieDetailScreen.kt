@@ -12,11 +12,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.brunofelix.movies.designsystem.components.DetailSkeleton
@@ -33,8 +31,8 @@ import dev.brunofelix.movies.presentation.util.ObserveAsEvents
 import dev.brunofelix.movies.presentation.util.UiState
 import dev.brunofelix.movies.presentation.util.UiText
 import dev.brunofelix.movies.presentation.detail.components.MovieDetailContent
+import dev.brunofelix.movies.presentation.detail.components.moviePosterHeight
 
-private const val BACKDROP_SCREEN_FRACTION = 0.75f
 private const val COLLAPSE_RANGE_FRACTION = 0.5f
 
 @Composable
@@ -87,8 +85,8 @@ internal fun MovieDetailScreen(
         is UiState.Success -> {
             val movie = movieState.data
             val scrollState = rememberScrollState()
-            val imageHeight = LocalConfiguration.current.screenHeightDp.dp * BACKDROP_SCREEN_FRACTION
-            val collapseRange = with(LocalDensity.current) { (imageHeight * COLLAPSE_RANGE_FRACTION).toPx() }
+            val posterHeight = moviePosterHeight()
+            val collapseRange = with(LocalDensity.current) { (posterHeight * COLLAPSE_RANGE_FRACTION).toPx() }
             val collapseFraction = if (collapseRange > 0f) {
                 (scrollState.value / collapseRange).coerceIn(0f, 1f)
             } else {

@@ -20,6 +20,7 @@ import dev.brunofelix.movies.presentation.model.MovieUiModel
 import dev.brunofelix.movies.presentation.util.UiState
 import dev.brunofelix.movies.presentation.util.UiText
 import dev.brunofelix.movies.presentation.detail.components.MovieDetailContent
+import dev.brunofelix.movies.presentation.detail.components.MovieHeroInfo
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -62,7 +63,7 @@ class MovieDetailScreenTest {
         }
 
         composeTestRule.onNodeWithText("A desert planet.").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("8.1").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("8.1", substring = true).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Science Fiction").performScrollTo().assertIsDisplayed()
     }
 
@@ -123,20 +124,22 @@ class MovieDetailContentTest {
             PMovieTheme { MovieDetailContent(movie = movie) }
         }
 
-        composeTestRule.onNodeWithText("22/10/2021").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("2h 35m").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("22/10/2021", substring = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("2h 35m", substring = true).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(PresentationR.string.overview)).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(PresentationR.string.trailer)).assertDoesNotExist()
     }
 
     @Test
-    fun shouldRenderTheStreamingServices() {
+    fun shouldRenderTheStreamingServicesAsBareLogos() {
         val streaming = WatchAvailability.Streaming(listOf(WatchProvider(id = 8L, name = "Netflix")))
         composeTestRule.setContent {
             PMovieTheme { MovieDetailContent(movie = movie.copy(watchAvailability = streaming)) }
         }
 
-        composeTestRule.onNodeWithText("Netflix").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Netflix").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Netflix").assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(PresentationR.string.watch_providers_source)).assertDoesNotExist()
     }
 
     @Test
@@ -157,5 +160,53 @@ class MovieDetailContentTest {
 
         composeTestRule.onNodeWithText(context.getString(PresentationR.string.watch_unavailable)).assertDoesNotExist()
         composeTestRule.onNodeWithText(context.getString(PresentationR.string.watch_in_theaters)).assertDoesNotExist()
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+class MovieHeroInfoTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun shouldSummarizeTheMovieOnOneLineWithTheGenresBelow() {
+        composeTestRule.setContent {
+            PMovieTheme {
+                MovieHeroInfo(
+                    movie = movie.copy(
+                        genres = listOf(MovieGenre(name = "Science Fiction"), MovieGenre(name = "Adventure"))
+                    )
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("8.1 · 22/10/2021 · 2h 35m").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Science Fiction · Adventure").assertIsDisplayed()
+    }
+
+    @Test
+    fun shouldSkipBlankValuesInTheSummary() {
+        composeTestRule.setContent {
+            PMovieTheme { MovieHeroInfo(movie = movie.copy(duration = "")) }
+        }
+
+        composeTestRule.onNodeWithText("8.1 · 22/10/2021").assertIsDisplayed()
+    }
+
+    @Test
+    fun shouldShowTheEstimateNoteNextToEstimatedLogos() {
+        val estimated = WatchAvailability.Streaming(
+            providers = listOf(WatchProvider(id = 337L, name = "Disney Plus")),
+            isEstimated = true
+        )
+        composeTestRule.setContent {
+            PMovieTheme { MovieHeroInfo(movie = movie.copy(watchAvailability = estimated)) }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Disney Plus").assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(PresentationR.string.watch_estimate_note)).assertIsDisplayed()
     }
 }

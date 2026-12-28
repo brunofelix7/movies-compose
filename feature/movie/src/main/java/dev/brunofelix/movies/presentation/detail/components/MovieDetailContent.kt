@@ -2,10 +2,8 @@ package dev.brunofelix.movies.presentation.detail.components
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,10 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,36 +23,48 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import dev.brunofelix.movies.designsystem.components.MovieInfoChip
 import dev.brunofelix.movies.designsystem.components.SectionCard
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
-import dev.brunofelix.movies.designsystem.theme.RatingStar
+import dev.brunofelix.movies.designsystem.theme.ScrimHeavy
+import dev.brunofelix.movies.designsystem.theme.ScrimMedium
 import dev.brunofelix.movies.designsystem.theme.spacing100
-import dev.brunofelix.movies.designsystem.theme.spacing12
 import dev.brunofelix.movies.designsystem.theme.spacing16
-import dev.brunofelix.movies.designsystem.theme.spacing8
 import dev.brunofelix.movies.domain.model.MovieGenre
 import dev.brunofelix.movies.domain.model.WatchAvailability
 import dev.brunofelix.movies.core.presentation.R
 import dev.brunofelix.movies.presentation.components.CastSection
-import dev.brunofelix.movies.presentation.components.MovieGenderContainer
 import dev.brunofelix.movies.presentation.components.MovieOverview
-import dev.brunofelix.movies.presentation.components.WatchAvailabilityLabel
 import dev.brunofelix.movies.presentation.components.YouTubePlayer
 import dev.brunofelix.movies.presentation.model.CastUiModel
 import dev.brunofelix.movies.presentation.model.MovieUiModel
 
-private const val BACKDROP_SCREEN_FRACTION = 0.65f
-private const val BACKDROP_VISIBLE_FRACTION = 0.6f
-private const val BACKDROP_FADE_FRACTION = 0.4f
+/** TMDB posters are 2:3, so a poster as wide as the screen is 1.5 times as tall. */
+private const val POSTER_HEIGHT_TO_WIDTH = 1.5f
 private const val PARALLAX_FACTOR = 0.5f
 
+/** Where the scrim under the summary starts, ramps up and turns opaque, as fractions of the poster height. */
+private const val SCRIM_START = 0.45f
+private const val SCRIM_MIDDLE = 0.7f
+private const val SCRIM_STRONG = 0.85f
+
+/** Trimmed off the bottom of the poster, which fades into the content anyway, to show more of it. */
+private val POSTER_TRIM = spacing16
+
 /**
- * Scrolling body of the movie details: a parallax backdrop that fades out under the
- * information, overview, trailer and cast sections.
+ * Height of the full-width poster at the top of the movie details.
+ */
+@Composable
+internal fun moviePosterHeight(): Dp {
+    return LocalConfiguration.current.screenWidthDp.dp * POSTER_HEIGHT_TO_WIDTH - POSTER_TRIM
+}
+
+/**
+ * Scrolling body of the movie details: a parallax poster with the summary drawn over its
+ * bottom, as on Apple TV, followed by the overview, trailer and cast sections.
  */
 @Composable
 internal fun MovieDetailContent(
@@ -66,7 +72,7 @@ internal fun MovieDetailContent(
     modifier: Modifier = Modifier,
     scrollState: ScrollState = rememberScrollState()
 ) {
-    val imageHeight = LocalConfiguration.current.screenHeightDp.dp * BACKDROP_SCREEN_FRACTION
+    val posterHeight = moviePosterHeight()
     val background = MaterialTheme.colorScheme.background
 
     Box(
@@ -81,11 +87,12 @@ internal fun MovieDetailContent(
                 .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            alignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(imageHeight)
+                .height(posterHeight)
                 .graphicsLayer {
-                    val collapseRange = imageHeight.toPx()
+                    val collapseRange = posterHeight.toPx()
                     val collapseFraction = (scrollState.value / collapseRange).coerceIn(0f, 1f)
                     alpha = 1f - collapseFraction
                     translationY = -scrollState.value * PARALLAX_FACTOR
@@ -97,14 +104,26 @@ internal fun MovieDetailContent(
                 .fillMaxSize()
                 .verticalScroll(scrollState)
         ) {
-            Spacer(modifier = Modifier.height(imageHeight * BACKDROP_VISIBLE_FRACTION))
-
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(imageHeight * BACKDROP_FADE_FRACTION)
-                    .background(Brush.verticalGradient(colors = listOf(Color.Transparent, background)))
-            )
+                    .height(posterHeight)
+                    .background(
+                        Brush.verticalGradient(
+                            SCRIM_START to Color.Transparent,
+                            SCRIM_MIDDLE to ScrimMedium,
+                            SCRIM_STRONG to ScrimHeavy,
+                            1f to background
+                        )
+                    )
+            ) {
+                MovieHeroInfo(
+                    movie = movie,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(start = spacing16, end = spacing16, bottom = spacing16)
+                )
+            }
 
             Column(
                 modifier = Modifier
@@ -112,43 +131,6 @@ internal fun MovieDetailContent(
                     .background(background)
                     .padding(horizontal = spacing16)
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(spacing12, Alignment.CenterHorizontally),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        MovieInfoChip(
-                            icon = Icons.Default.Star,
-                            iconTint = RatingStar,
-                            text = movie.voteAverage
-                        )
-                        MovieInfoChip(
-                            icon = Icons.Outlined.CalendarMonth,
-                            text = movie.releaseDate
-                        )
-                        MovieInfoChip(
-                            icon = Icons.Outlined.Timer,
-                            text = movie.duration
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.padding(vertical = spacing12),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        MovieGenderContainer(gendersList = movie.genres)
-                    }
-                    movie.watchAvailability?.let { availability ->
-                        WatchAvailabilityLabel(
-                            availability = availability,
-                            modifier = Modifier.padding(bottom = spacing8)
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(spacing8))
-
                 MovieOverview(
                     overview = movie.overview,
                     modifier = Modifier.padding(bottom = spacing16)
