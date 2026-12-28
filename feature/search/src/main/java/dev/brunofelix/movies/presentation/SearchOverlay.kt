@@ -74,7 +74,7 @@ fun SearchOverlayRoute(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    val dismissKeyboard = {
+    fun dismissKeyboard() {
         focusManager.clearFocus()
         keyboardController?.hide()
     }
