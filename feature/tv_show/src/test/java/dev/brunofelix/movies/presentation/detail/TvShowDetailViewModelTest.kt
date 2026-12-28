@@ -1,17 +1,19 @@
 package dev.brunofelix.movies.presentation.detail
 
 import dev.brunofelix.movies.domain.model.Episode
+import dev.brunofelix.movies.domain.model.RegionWatchProviders
 import dev.brunofelix.movies.domain.model.Season
 import dev.brunofelix.movies.domain.model.TvShow
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchAvailability
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.enums.MediaType
 import dev.brunofelix.movies.domain.use_case.DeleteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.GetSeasonEpisodesUseCase
 import dev.brunofelix.movies.domain.use_case.GetTvShowCastUseCase
 import dev.brunofelix.movies.domain.use_case.GetTvShowDetailUseCase
 import dev.brunofelix.movies.domain.use_case.GetTvShowVideosUseCase
-import dev.brunofelix.movies.domain.use_case.GetTvShowWatchProvidersUseCase
+import dev.brunofelix.movies.domain.use_case.GetWatchProvidersUseCase
 import dev.brunofelix.movies.domain.use_case.IsFavoriteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.SaveMediaUseCase
 import dev.brunofelix.movies.domain.use_case.UpdateFavoriteWatchProvidersUseCase
@@ -46,7 +48,7 @@ class TvShowDetailViewModelTest : DescribeSpec({
     val getTvShowDetailUseCase = mockk<GetTvShowDetailUseCase>()
     val getTvShowVideosUseCase = mockk<GetTvShowVideosUseCase>()
     val getTvShowCastUseCase = mockk<GetTvShowCastUseCase>()
-    val getTvShowWatchProvidersUseCase = mockk<GetTvShowWatchProvidersUseCase>()
+    val getWatchProvidersUseCase = mockk<GetWatchProvidersUseCase>()
     val getSeasonEpisodesUseCase = mockk<GetSeasonEpisodesUseCase>()
     val saveMediaUseCase = mockk<SaveMediaUseCase>()
     val isFavoriteMediaUseCase = mockk<IsFavoriteMediaUseCase>()
@@ -68,7 +70,7 @@ class TvShowDetailViewModelTest : DescribeSpec({
         getTvShowDetailUseCase,
         getTvShowVideosUseCase,
         getTvShowCastUseCase,
-        getTvShowWatchProvidersUseCase,
+        getWatchProvidersUseCase,
         getSeasonEpisodesUseCase,
         saveMediaUseCase,
         isFavoriteMediaUseCase,
@@ -87,7 +89,7 @@ class TvShowDetailViewModelTest : DescribeSpec({
         coEvery { getTvShowVideosUseCase(3L) } returns Resource.Success(listOf(Video(key = "k", site = "YouTube")))
         coEvery { getTvShowCastUseCase(3L) } returns Resource.Success(emptyList())
         coEvery { getSeasonEpisodesUseCase(3L, any()) } returns Resource.Success(episodes)
-        coEvery { getTvShowWatchProvidersUseCase(3L) } returns Resource.Success(providers)
+        coEvery { getWatchProvidersUseCase(3L, MediaType.TV_SHOW) } returns Resource.Success(RegionWatchProviders(providers))
         coEvery { isFavoriteMediaUseCase(3L) } returns Resource.Success(false)
         coEvery { updateFavoriteWatchProvidersUseCase(any(), any()) } returns Resource.Success(Unit)
     }
@@ -110,7 +112,7 @@ class TvShowDetailViewModelTest : DescribeSpec({
 
         it("should show the TV show as unavailable when no service offers it") {
             runTest(testDispatcher) {
-                coEvery { getTvShowWatchProvidersUseCase(3L) } returns Resource.Success(emptyList())
+                coEvery { getWatchProvidersUseCase(3L, MediaType.TV_SHOW) } returns Resource.Success(RegionWatchProviders(emptyList()))
                 val viewModel = viewModel()
 
                 viewModel.onAction(TvShowDetailUiAction.OnLoad(3L))
@@ -119,9 +121,36 @@ class TvShowDetailViewModelTest : DescribeSpec({
             }
         }
 
+        it("should say the streaming services are unknown when the region has no data") {
+            runTest(testDispatcher) {
+                coEvery { getWatchProvidersUseCase(3L, MediaType.TV_SHOW) } returns Resource.Success(RegionWatchProviders(null))
+                coEvery { saveMediaUseCase(any()) } returns Resource.Success(Unit)
+                val viewModel = viewModel()
+
+                viewModel.onAction(TvShowDetailUiAction.OnLoad(3L))
+                viewModel.onAction(TvShowDetailUiAction.OnFavoriteToggle)
+
+                viewModel.loadedTvShow().watchAvailability shouldBe WatchAvailability.Unknown
+                coVerify { saveMediaUseCase(tvShow.toMedia().copy(watchProviders = emptyList())) }
+            }
+        }
+
+        it("should show the streaming services estimated from other regions") {
+            runTest(testDispatcher) {
+                coEvery { getWatchProvidersUseCase(3L, MediaType.TV_SHOW) } returns
+                    Resource.Success(RegionWatchProviders(providers, isEstimated = true))
+                val viewModel = viewModel()
+
+                viewModel.onAction(TvShowDetailUiAction.OnLoad(3L))
+
+                viewModel.loadedTvShow().watchAvailability shouldBe
+                    WatchAvailability.Streaming(providers, isEstimated = true)
+            }
+        }
+
         it("should hide the availability when the streaming services fail") {
             runTest(testDispatcher) {
-                coEvery { getTvShowWatchProvidersUseCase(3L) } returns Resource.Error(RemoteException.Unknown())
+                coEvery { getWatchProvidersUseCase(3L, MediaType.TV_SHOW) } returns Resource.Error(RemoteException.Unknown())
                 val viewModel = viewModel()
 
                 viewModel.onAction(TvShowDetailUiAction.OnLoad(3L))

@@ -6,12 +6,13 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.brunofelix.movies.domain.model.TvShow
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.enums.MediaType
 import dev.brunofelix.movies.domain.use_case.DeleteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.GetSeasonEpisodesUseCase
 import dev.brunofelix.movies.domain.use_case.GetTvShowCastUseCase
 import dev.brunofelix.movies.domain.use_case.GetTvShowDetailUseCase
 import dev.brunofelix.movies.domain.use_case.GetTvShowVideosUseCase
-import dev.brunofelix.movies.domain.use_case.GetTvShowWatchProvidersUseCase
+import dev.brunofelix.movies.domain.use_case.GetWatchProvidersUseCase
 import dev.brunofelix.movies.domain.use_case.IsFavoriteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.SaveMediaUseCase
 import dev.brunofelix.movies.domain.use_case.UpdateFavoriteWatchProvidersUseCase
@@ -41,7 +42,7 @@ class TvShowDetailViewModel @Inject constructor(
     private val getTvShowDetailUseCase: GetTvShowDetailUseCase,
     private val getTvShowVideosUseCase: GetTvShowVideosUseCase,
     private val getTvShowCastUseCase: GetTvShowCastUseCase,
-    private val getTvShowWatchProvidersUseCase: GetTvShowWatchProvidersUseCase,
+    private val getWatchProvidersUseCase: GetWatchProvidersUseCase,
     private val getSeasonEpisodesUseCase: GetSeasonEpisodesUseCase,
     private val saveMediaUseCase: SaveMediaUseCase,
     private val isFavoriteMediaUseCase: IsFavoriteMediaUseCase,
@@ -58,7 +59,10 @@ class TvShowDetailViewModel @Inject constructor(
     private var tvShowId: Long? = null
     private var tvShow: TvShow? = null
 
-    /** `null` when they could not be loaded, so a favorite saved now gets them on the next sync. */
+    /**
+     * What a favorite stores: `null` when they could not be loaded, so the next sync fetches
+     * them, and empty when the region has no streaming data nor estimate, like the sync stores it.
+     */
     private var watchProviders: List<WatchProvider>? = null
 
     fun onAction(action: TvShowDetailUiAction) {
@@ -82,18 +86,19 @@ class TvShowDetailViewModel @Inject constructor(
             val details = async { getTvShowDetailUseCase(id) }
             val videos = async { getTvShowVideosUseCase(id) }
             val cast = async { getTvShowCastUseCase(id) }
-            val providers = async { getTvShowWatchProvidersUseCase(id) }
+            val providers = async { getWatchProvidersUseCase(id, MediaType.TV_SHOW) }
 
             when (val result = details.await()) {
                 is Resource.Success -> {
                     tvShow = result.data
-                    watchProviders = (providers.await() as? Resource.Success)?.data
+                    val loadedProviders = providers.await() as? Resource.Success
+                    watchProviders = loadedProviders?.let { it.data.providers.orEmpty() }
                     val trailerKey = (videos.await() as? Resource.Success<List<Video>>)?.data?.toTrailerKey()
                     val castList = (cast.await() as? Resource.Success)?.data.orEmpty().map { it.toUiModel() }
                     val uiModel = result.data.toUiModel().copy(
                         trailerKey = trailerKey,
                         cast = castList,
-                        watchAvailability = watchProviders?.toWatchAvailability()
+                        watchAvailability = loadedProviders?.let { it.data.toWatchAvailability() }
                     )
                     _uiState.update { it.copy(tvShow = UiState.Success(uiModel)) }
                     refreshFavorite(result.data.id)
