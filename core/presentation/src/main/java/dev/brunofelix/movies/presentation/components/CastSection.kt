@@ -32,6 +32,7 @@ import coil.request.ImageRequest
 import dev.brunofelix.movies.designsystem.components.EmptyImage
 import dev.brunofelix.movies.designsystem.components.LoadingState
 import dev.brunofelix.movies.designsystem.components.SectionCard
+import dev.brunofelix.movies.designsystem.components.SectionCardStyle
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
 import dev.brunofelix.movies.designsystem.theme.shapeCircle
 import dev.brunofelix.movies.designsystem.theme.size88
@@ -54,6 +55,7 @@ fun CastSection(
 
     SectionCard(
         title = stringResource(R.string.cast_title),
+        style = SectionCardStyle.Plain,
         modifier = modifier
     ) {
         LazyRow(

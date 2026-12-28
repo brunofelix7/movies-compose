@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import dev.brunofelix.movies.designsystem.components.SectionCard
+import dev.brunofelix.movies.designsystem.components.SectionCardStyle
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
 import dev.brunofelix.movies.core.presentation.R
 
@@ -18,6 +19,7 @@ fun MovieOverview(
 ) {
     SectionCard(
         title = stringResource(R.string.overview),
+        style = SectionCardStyle.Plain,
         modifier = modifier
     ) {
         Column {
