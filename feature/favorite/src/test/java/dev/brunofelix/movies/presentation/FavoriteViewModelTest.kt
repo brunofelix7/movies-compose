@@ -208,6 +208,36 @@ class FavoriteViewModelTest : DescribeSpec({
             }
         }
 
+        it("should show a service once when the favorites list it through different stores or plans") {
+            runTest(testDispatcher) {
+                val appleTv = WatchProvider(id = 350L, name = "Apple TV")
+                val severance = Media(id = 5L, title = "Severance", type = MediaType.TV_SHOW, watchProviders = listOf(appleTv))
+                val slowHorses = Media(
+                    id = 6L,
+                    title = "Slow Horses",
+                    type = MediaType.TV_SHOW,
+                    watchProviders = listOf(WatchProvider(id = 2243L, name = "Apple TV Amazon Channel"))
+                )
+                val stranger = Media(
+                    id = 7L,
+                    title = "Stranger Things",
+                    type = MediaType.TV_SHOW,
+                    watchProviders = listOf(WatchProvider(id = 1796L, name = "Netflix Standard with Ads"))
+                )
+                favorites.value = listOf(severance, slowHorses, stranger, dark)
+                val viewModel = viewModel()
+                backgroundScope.launch { viewModel.uiState.collect {} }
+                viewModel.onAction(FavoriteUiAction.OnCategorySelected(FavoriteCategory.TV_SHOWS))
+
+                viewModel.uiState.value.providers shouldBe listOf(appleTv, netflix)
+
+                viewModel.onAction(FavoriteUiAction.OnProviderSelected(appleTv.id))
+
+                viewModel.uiState.value.medias shouldBe
+                    UiState.Success(listOf(severance, slowHorses).map { it.toUiModel() })
+            }
+        }
+
         it("should hide the filter when no favorite of the category is on streaming") {
             runTest(testDispatcher) {
                 favorites.value = listOf(heat, movie)

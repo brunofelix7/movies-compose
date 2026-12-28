@@ -1,11 +1,10 @@
 package dev.brunofelix.movies.domain.use_case
 
 import dev.brunofelix.movies.domain.model.Media
+import dev.brunofelix.movies.domain.model.RegionWatchProviders
 import dev.brunofelix.movies.domain.model.WatchProvider
 import dev.brunofelix.movies.domain.model.enums.MediaType
 import dev.brunofelix.movies.domain.repository.MediaRepository
-import dev.brunofelix.movies.domain.repository.MovieRepository
-import dev.brunofelix.movies.domain.repository.TvShowRepository
 import dev.brunofelix.movies.domain.util.Resource
 import dev.brunofelix.movies.domain.util.exception.LocalException
 import dev.brunofelix.movies.domain.util.exception.RemoteException
@@ -22,12 +21,11 @@ import kotlinx.coroutines.test.runTest
 class SyncFavoriteWatchProvidersUseCaseImplTest : DescribeSpec({
 
     val mediaRepository = mockk<MediaRepository>()
-    val movieRepository = mockk<MovieRepository>()
-    val tvShowRepository = mockk<TvShowRepository>()
-    val useCase = SyncFavoriteWatchProvidersUseCaseImpl(mediaRepository, movieRepository, tvShowRepository)
+    val getWatchProvidersUseCase = mockk<GetWatchProvidersUseCase>()
+    val useCase = SyncFavoriteWatchProvidersUseCaseImpl(mediaRepository, getWatchProvidersUseCase)
 
     val netflix = listOf(WatchProvider(id = 8L, name = "Netflix"))
-    val max = listOf(WatchProvider(id = 1899L, name = "Max"))
+    val disney = listOf(WatchProvider(id = 337L, name = "Disney Plus"))
     val pendingMovie = Media(id = 1L, type = MediaType.MOVIE)
     val pendingTvShow = Media(id = 2L, type = MediaType.TV_SHOW)
     val syncedMovie = Media(id = 3L, type = MediaType.MOVIE, watchProviders = emptyList())
@@ -41,13 +39,27 @@ class SyncFavoriteWatchProvidersUseCaseImplTest : DescribeSpec({
         it("should store the streaming services of every favorite that has none yet") {
             runTest {
                 every { mediaRepository.getFavoriteMedias() } returns flowOf(listOf(pendingMovie, pendingTvShow))
-                coEvery { movieRepository.getWatchProviders(1L) } returns Resource.Success(netflix)
-                coEvery { tvShowRepository.getWatchProviders(2L) } returns Resource.Success(max)
+                coEvery { getWatchProvidersUseCase(1L, MediaType.MOVIE) } returns
+                    Resource.Success(RegionWatchProviders(netflix))
+                coEvery { getWatchProvidersUseCase(2L, MediaType.TV_SHOW) } returns
+                    Resource.Success(RegionWatchProviders(disney, isEstimated = true))
 
                 useCase()
 
                 coVerify(exactly = 1) { mediaRepository.updateWatchProviders(1L, netflix) }
-                coVerify(exactly = 1) { mediaRepository.updateWatchProviders(2L, max) }
+                coVerify(exactly = 1) { mediaRepository.updateWatchProviders(2L, disney) }
+            }
+        }
+
+        it("should store no providers when they are unknown, so they are not fetched again") {
+            runTest {
+                every { mediaRepository.getFavoriteMedias() } returns flowOf(listOf(pendingTvShow))
+                coEvery { getWatchProvidersUseCase(2L, MediaType.TV_SHOW) } returns
+                    Resource.Success(RegionWatchProviders(providers = null))
+
+                useCase()
+
+                coVerify(exactly = 1) { mediaRepository.updateWatchProviders(2L, emptyList()) }
             }
         }
 
@@ -57,7 +69,7 @@ class SyncFavoriteWatchProvidersUseCaseImplTest : DescribeSpec({
 
                 useCase()
 
-                coVerify(exactly = 0) { movieRepository.getWatchProviders(any()) }
+                coVerify(exactly = 0) { getWatchProvidersUseCase(any(), any()) }
                 coVerify(exactly = 0) { mediaRepository.updateWatchProviders(any(), any()) }
             }
         }
@@ -65,13 +77,15 @@ class SyncFavoriteWatchProvidersUseCaseImplTest : DescribeSpec({
         it("should leave a favorite pending when its request fails") {
             runTest {
                 every { mediaRepository.getFavoriteMedias() } returns flowOf(listOf(pendingMovie, pendingTvShow))
-                coEvery { movieRepository.getWatchProviders(1L) } returns Resource.Error(RemoteException.NoInternet())
-                coEvery { tvShowRepository.getWatchProviders(2L) } returns Resource.Success(max)
+                coEvery { getWatchProvidersUseCase(1L, MediaType.MOVIE) } returns
+                    Resource.Error(RemoteException.NoInternet())
+                coEvery { getWatchProvidersUseCase(2L, MediaType.TV_SHOW) } returns
+                    Resource.Success(RegionWatchProviders(disney))
 
                 useCase()
 
                 coVerify(exactly = 0) { mediaRepository.updateWatchProviders(1L, any()) }
-                coVerify(exactly = 1) { mediaRepository.updateWatchProviders(2L, max) }
+                coVerify(exactly = 1) { mediaRepository.updateWatchProviders(2L, disney) }
             }
         }
 

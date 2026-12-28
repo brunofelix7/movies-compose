@@ -9,6 +9,8 @@ import dev.brunofelix.movies.domain.use_case.DeleteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.GetFavoriteMediasUseCase
 import dev.brunofelix.movies.domain.use_case.SyncFavoriteWatchProvidersUseCase
 import dev.brunofelix.movies.domain.util.Resource
+import dev.brunofelix.movies.domain.util.extension.isSameServiceAs
+import dev.brunofelix.movies.domain.util.extension.mergeVariants
 import dev.brunofelix.movies.core.presentation.R
 import dev.brunofelix.movies.presentation.mapper.toUiModel
 import dev.brunofelix.movies.presentation.model.MediaUiModel
@@ -51,16 +53,12 @@ class FavoriteViewModel @Inject constructor(
         val inCategory = medias.filter { it.type == category.mediaType }
         val providers = inCategory.watchProvidersByPopularity()
         // A service that no longer offers any favorite of this category can't stay selected.
-        val selectedId = providerId?.takeIf { id -> providers.any { it.id == id } }
-        val filtered = if (selectedId == null) {
-            inCategory
-        } else {
-            inCategory.filter { media -> media.watchProviders.orEmpty().any { it.id == selectedId } }
-        }
+        val selected = providers.find { it.id == providerId }
+        val filtered = if (selected == null) inCategory else inCategory.filter { it.isOfferedBy(selected) }
         FavoriteUiState(
             selectedCategory = category,
             providers = providers,
-            selectedProviderId = selectedId,
+            selectedProviderId = selected?.id,
             medias = if (filtered.isEmpty()) UiState.Empty else UiState.Success(filtered.map { it.toUiModel() })
         )
     }
@@ -105,13 +103,19 @@ class FavoriteViewModel @Inject constructor(
 }
 
 /**
- * Every streaming service offering at least one of these medias, the ones offering the most
- * first and then by name.
+ * Every streaming service offering at least one of these medias, once per service even when
+ * the medias list it through different stores or plans, the ones offering the most first and
+ * then by name.
  */
 private fun List<Media>.watchProvidersByPopularity(): List<WatchProvider> {
     return flatMap { it.watchProviders.orEmpty() }
-        .groupBy { it.id }
-        .values
-        .sortedWith(compareByDescending<List<WatchProvider>> { it.size }.thenBy { it.first().name })
-        .map { it.first() }
+        .mergeVariants()
+        .sortedWith(
+            compareByDescending<WatchProvider> { service -> count { it.isOfferedBy(service) } }
+                .thenBy { it.name }
+        )
+}
+
+private fun Media.isOfferedBy(service: WatchProvider): Boolean {
+    return watchProviders.orEmpty().any { it.isSameServiceAs(service) }
 }
