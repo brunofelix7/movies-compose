@@ -5,6 +5,7 @@ import dev.brunofelix.movies.domain.model.Movie
 import dev.brunofelix.movies.domain.model.ReleaseMonth
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.WatchProviderOffers
 import dev.brunofelix.movies.domain.model.enums.ReleaseType
 import dev.brunofelix.movies.domain.util.Resource
 
@@ -56,11 +57,18 @@ interface MovieRepository {
     suspend fun getCast(id: Long): Resource<List<Cast>>
 
     /**
-     * Fetches the streaming services that offer a specific movie in the user's region.
+     * Fetches the streaming services that offer a specific movie, in the user's region and in
+     * the other regions.
      * @param id The unique identifier of the movie.
-     * @return A [Resource] containing the [WatchProvider]s, empty when no service offers it.
+     * @return A [Resource] containing the [WatchProviderOffers].
      */
-    suspend fun getWatchProviders(id: Long): Resource<List<WatchProvider>>
+    suspend fun getWatchProviders(id: Long): Resource<WatchProviderOffers>
+
+    /**
+     * Fetches the streaming services that operate in the user's region for movies.
+     * @return A [Resource] containing the [WatchProvider]s, most relevant first.
+     */
+    suspend fun getWatchProviderCatalog(): Resource<List<WatchProvider>>
 
     /**
      * Fetches the movies released in [month] through the given [type].

@@ -6,6 +6,7 @@ import dev.brunofelix.movies.domain.model.ReleaseMonth
 import dev.brunofelix.movies.domain.model.TvShow
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.WatchProviderOffers
 import dev.brunofelix.movies.domain.util.Resource
 
 /**
@@ -48,11 +49,18 @@ interface TvShowRepository {
     suspend fun getCast(id: Long): Resource<List<Cast>>
 
     /**
-     * Fetches the streaming services that offer a specific TV show in the user's region.
+     * Fetches the streaming services that offer a specific TV show, in the user's region and in
+     * the other regions.
      * @param id The unique identifier of the TV show.
-     * @return A [Resource] containing the [WatchProvider]s, empty when no service offers it.
+     * @return A [Resource] containing the [WatchProviderOffers].
      */
-    suspend fun getWatchProviders(id: Long): Resource<List<WatchProvider>>
+    suspend fun getWatchProviders(id: Long): Resource<WatchProviderOffers>
+
+    /**
+     * Fetches the streaming services that operate in the user's region for TV shows.
+     * @return A [Resource] containing the [WatchProvider]s, most relevant first.
+     */
+    suspend fun getWatchProviderCatalog(): Resource<List<WatchProvider>>
 
     /**
      * Fetches the episodes of a single season.
