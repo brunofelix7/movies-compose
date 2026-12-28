@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.brunofelix.movies.designsystem.components.DETAIL_SKELETON_TEST_TAG
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
+import dev.brunofelix.movies.domain.model.MovieGenre
 import dev.brunofelix.movies.domain.model.WatchAvailability
 import dev.brunofelix.movies.domain.model.WatchProvider
 import dev.brunofelix.movies.presentation.model.EpisodeUiModel
@@ -22,6 +23,7 @@ import dev.brunofelix.movies.presentation.util.UiText
 import dev.brunofelix.movies.feature.tv_show.R
 import dev.brunofelix.movies.presentation.detail.components.SeasonsSection
 import dev.brunofelix.movies.presentation.detail.components.TvShowDetailContent
+import dev.brunofelix.movies.presentation.detail.components.TvShowHeroInfo
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
@@ -70,8 +72,9 @@ class TvShowDetailScreenTest {
             PMovieTheme { TvShowDetailScreen(uiState = TvShowDetailUiState(tvShow = UiState.Success(tvShow)), onAction = {}) }
         }
 
-        composeTestRule.onNodeWithText("8.4").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(R.string.seasons, 2)).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("8.4", substring = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.seasons, 2), substring = true)
+            .performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.seasons_title)).performScrollTo().assertIsDisplayed()
     }
 
@@ -195,13 +198,14 @@ class TvShowDetailContentTest {
             PMovieTheme { TvShowDetailContent(tvShow = tvShow, seasonsState = SeasonsState()) }
         }
 
-        composeTestRule.onNodeWithText("01/12/2017").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(R.string.episodes, 18)).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("01/12/2017", substring = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.episodes, 18), substring = true)
+            .performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Season 1").performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun shouldRenderTheStreamingServices() {
+    fun shouldRenderTheStreamingServicesAsBareLogos() {
         val streaming = WatchAvailability.Streaming(listOf(WatchProvider(id = 8L, name = "Netflix")))
         composeTestRule.setContent {
             PMovieTheme {
@@ -209,7 +213,9 @@ class TvShowDetailContentTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Netflix").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Netflix").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Netflix").assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(PresentationR.string.watch_providers_source)).assertDoesNotExist()
     }
 
     @Test
@@ -225,5 +231,50 @@ class TvShowDetailContentTest {
 
         composeTestRule.onNodeWithText(context.getString(PresentationR.string.watch_unavailable))
             .performScrollTo().assertIsDisplayed()
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+class TvShowHeroInfoTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+
+    @Test
+    fun shouldSummarizeTheTvShowOnOneLineWithTheGenresBelow() {
+        composeTestRule.setContent {
+            PMovieTheme {
+                TvShowHeroInfo(
+                    tvShow = tvShow.copy(
+                        genres = listOf(MovieGenre(name = "Drama"), MovieGenre(name = "Mystery"))
+                    )
+                )
+            }
+        }
+
+        val summary = listOf(
+            "8.4",
+            "01/12/2017",
+            context.getString(R.string.seasons, 2),
+            context.getString(R.string.episodes, 18)
+        ).joinToString(" · ")
+        composeTestRule.onNodeWithText(summary).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Drama · Mystery").assertIsDisplayed()
+    }
+
+    @Test
+    fun shouldShowTheEstimateNoteNextToEstimatedLogos() {
+        val estimated = WatchAvailability.Streaming(
+            providers = listOf(WatchProvider(id = 337L, name = "Disney Plus")),
+            isEstimated = true
+        )
+        composeTestRule.setContent {
+            PMovieTheme { TvShowHeroInfo(tvShow = tvShow.copy(watchAvailability = estimated)) }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Disney Plus").assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(PresentationR.string.watch_estimate_note)).assertIsDisplayed()
     }
 }
