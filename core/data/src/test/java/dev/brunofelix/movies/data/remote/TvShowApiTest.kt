@@ -194,4 +194,17 @@ class TvShowApiTest : DescribeSpec({
             }
         }
     }
+
+    describe("getWatchProviderCatalog") {
+        it("should request the TV services of the region") {
+            runTest {
+                server.enqueue(ApiTestFactory.json("""{ "results": [{ "provider_id": 337, "provider_name": "Disney Plus" }] }"""))
+
+                val provider = api.getWatchProviderCatalog(region = "BR").body()!!.results!!.single()
+
+                server.takeRequest().target shouldBe "/watch/providers/tv?watch_region=BR"
+                provider.providerName shouldBe "Disney Plus"
+            }
+        }
+    }
 })

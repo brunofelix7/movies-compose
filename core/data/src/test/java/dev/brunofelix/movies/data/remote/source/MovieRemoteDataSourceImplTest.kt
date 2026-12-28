@@ -3,6 +3,7 @@ package dev.brunofelix.movies.data.remote.source
 import dev.brunofelix.movies.data.remote.MovieApi
 import dev.brunofelix.movies.data.remote.dto.CreditsRootDto
 import dev.brunofelix.movies.data.remote.dto.VideoRootDto
+import dev.brunofelix.movies.data.remote.dto.WatchProviderCatalogDto
 import dev.brunofelix.movies.data.remote.dto.WatchProviderRegionDto
 import dev.brunofelix.movies.data.remote.dto.WatchProvidersRootDto
 import dev.brunofelix.movies.data.remote.dto.movie.MovieRootDto
@@ -105,7 +106,7 @@ class MovieRemoteDataSourceImplTest : DescribeSpec({
     }
 
     describe("getWatchProviders") {
-        it("should map the providers of the requested region") {
+        it("should split the offers of the requested region from the other ones") {
             runTest {
                 coEvery { api.getWatchProviders(7L) } returns Response.success(
                     WatchProvidersRootDto(
@@ -116,7 +117,22 @@ class MovieRemoteDataSourceImplTest : DescribeSpec({
                     )
                 )
 
-                dataSource.getWatchProviders(7L, "BR").getOrThrow().map { it.id } shouldBe listOf(8L)
+                val offers = dataSource.getWatchProviders(7L, "BR").getOrThrow()
+
+                offers.userRegion?.map { it.id } shouldBe listOf(8L)
+                offers.otherRegions.map { region -> region.map { it.id } } shouldBe listOf(listOf(9L))
+            }
+        }
+
+        it("should have no user's region when there is no data for it") {
+            runTest {
+                coEvery { api.getWatchProviders(7L) } returns Response.success(
+                    WatchProvidersRootDto(
+                        results = mapOf("US" to WatchProviderRegionDto(flatrate = listOf(DtoFactory.watchProviderDto(8L))))
+                    )
+                )
+
+                dataSource.getWatchProviders(7L, "BR").getOrThrow().userRegion shouldBe null
             }
         }
 
@@ -125,6 +141,18 @@ class MovieRemoteDataSourceImplTest : DescribeSpec({
                 coEvery { api.getWatchProviders(7L) } returns Response.error(404, "".toResponseBody())
 
                 dataSource.getWatchProviders(7L, "BR").exceptionOrNull().shouldBeInstanceOf<RemoteException.NotFound>()
+            }
+        }
+    }
+
+    describe("getWatchProviderCatalog") {
+        it("should map the services operating in the region") {
+            runTest {
+                coEvery { api.getWatchProviderCatalog("BR") } returns Response.success(
+                    WatchProviderCatalogDto(results = listOf(DtoFactory.watchProviderDto(8L), DtoFactory.watchProviderDto(337L)))
+                )
+
+                dataSource.getWatchProviderCatalog("BR").getOrThrow().map { it.id } shouldBe listOf(8L, 337L)
             }
         }
     }

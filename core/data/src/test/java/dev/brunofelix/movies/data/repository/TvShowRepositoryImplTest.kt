@@ -8,12 +8,14 @@ import dev.brunofelix.movies.domain.model.ReleaseMonth
 import dev.brunofelix.movies.domain.model.TvShow
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.WatchProviderOffers
 import dev.brunofelix.movies.domain.util.Resource
 import dev.brunofelix.movies.domain.util.exception.RemoteException
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.clearAllMocks
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -84,12 +86,25 @@ class TvShowRepositoryImplTest : DescribeSpec({
             }
         }
 
-        it("should return the watch providers of the user's region") {
+        it("should return the watch providers split by the user's region") {
             runTest {
-                val providers = listOf(WatchProvider(id = 8L))
-                coEvery { remoteDataSource.getWatchProviders(1L, "PT") } returns Result.success(providers)
+                val offers = WatchProviderOffers(userRegion = listOf(WatchProvider(id = 8L)))
+                coEvery { remoteDataSource.getWatchProviders(1L, "PT") } returns Result.success(offers)
 
-                repository.getWatchProviders(1L) shouldBe Resource.Success(providers)
+                repository.getWatchProviders(1L) shouldBe Resource.Success(offers)
+            }
+        }
+
+        it("should fetch the TV catalog of the user's region once") {
+            runTest {
+                val repository = TvShowRepositoryImpl(remoteDataSource, regionDataSource)
+                val catalog = listOf(WatchProvider(id = 337L, name = "Disney Plus"))
+                coEvery { remoteDataSource.getWatchProviderCatalog("PT") } returns Result.success(catalog)
+
+                repository.getWatchProviderCatalog() shouldBe Resource.Success(catalog)
+                repository.getWatchProviderCatalog() shouldBe Resource.Success(catalog)
+
+                coVerify(exactly = 1) { remoteDataSource.getWatchProviderCatalog("PT") }
             }
         }
 

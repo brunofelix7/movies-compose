@@ -2,6 +2,7 @@ package dev.brunofelix.movies.data.remote
 
 import dev.brunofelix.movies.data.remote.dto.CreditsRootDto
 import dev.brunofelix.movies.data.remote.dto.VideoRootDto
+import dev.brunofelix.movies.data.remote.dto.WatchProviderCatalogDto
 import dev.brunofelix.movies.data.remote.dto.WatchProvidersRootDto
 import dev.brunofelix.movies.data.remote.dto.tv_show.SeasonDto
 import dev.brunofelix.movies.data.remote.dto.tv_show.TvShowDto
@@ -99,6 +100,16 @@ interface TvShowApi {
     suspend fun getWatchProviders(
         @Path("id") id: Long
     ): Response<WatchProvidersRootDto>
+
+    /**
+     * Fetches the streaming services that operate in a region for TV shows.
+     * @param region ISO 3166-1 code of the region, e.g. `BR`.
+     * @return A [Response] containing a [WatchProviderCatalogDto].
+     */
+    @GET("watch/providers/tv")
+    suspend fun getWatchProviderCatalog(
+        @Query("watch_region") region: String
+    ): Response<WatchProviderCatalogDto>
 
     /**
      * Fetches TV shows whose first air date falls within a date range.

@@ -6,10 +6,13 @@ import dev.brunofelix.movies.domain.model.Cast
 import dev.brunofelix.movies.domain.model.ReleaseMonth
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.WatchProviderOffers
 import dev.brunofelix.movies.domain.model.enums.ReleaseType
 import dev.brunofelix.movies.domain.repository.MovieRepository
 import dev.brunofelix.movies.domain.util.Resource
 import dev.brunofelix.movies.domain.util.toResource
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 /**
@@ -22,6 +25,10 @@ class MovieRepositoryImpl @Inject constructor(
     private val remoteDataSource: MovieRemoteDataSource,
     private val regionDataSource: RegionLocalDataSource
 ) : MovieRepository {
+
+    /** The streaming catalog of a region barely changes, so it is fetched once per region. */
+    private val catalogMutex = Mutex()
+    private var catalog: Pair<String, List<WatchProvider>>? = null
 
     override suspend fun getDetails(
         id: Long
@@ -49,10 +56,18 @@ class MovieRepositoryImpl @Inject constructor(
 
     override suspend fun getWatchProviders(
         id: Long
-    ): Resource<List<WatchProvider>> = remoteDataSource.getWatchProviders(
+    ): Resource<WatchProviderOffers> = remoteDataSource.getWatchProviders(
         id = id,
         region = regionDataSource.getRegion()
     ).toResource()
+
+    override suspend fun getWatchProviderCatalog(): Resource<List<WatchProvider>> = catalogMutex.withLock {
+        val region = regionDataSource.getRegion()
+        catalog?.takeIf { it.first == region }?.let { return@withLock Resource.Success(it.second) }
+        remoteDataSource.getWatchProviderCatalog(region)
+            .onSuccess { catalog = region to it }
+            .toResource()
+    }
 
     override suspend fun getReleases(
         month: ReleaseMonth,

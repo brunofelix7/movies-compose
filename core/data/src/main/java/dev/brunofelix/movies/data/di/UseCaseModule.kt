@@ -8,6 +8,8 @@ import dev.brunofelix.movies.domain.use_case.DeleteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.DeleteMediaUseCaseImpl
 import dev.brunofelix.movies.domain.use_case.GetLanguageUseCase
 import dev.brunofelix.movies.domain.use_case.GetLanguageUseCaseImpl
+import dev.brunofelix.movies.domain.use_case.GetWatchProvidersUseCase
+import dev.brunofelix.movies.domain.use_case.GetWatchProvidersUseCaseImpl
 import dev.brunofelix.movies.domain.use_case.IsFavoriteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.IsFavoriteMediaUseCaseImpl
 import dev.brunofelix.movies.domain.use_case.SaveMediaUseCase
@@ -28,6 +30,11 @@ abstract class UseCaseModule {
     abstract fun bindGetLanguageUseCase(
         impl: GetLanguageUseCaseImpl
     ): GetLanguageUseCase
+
+    @Binds
+    abstract fun bindGetWatchProvidersUseCase(
+        impl: GetWatchProvidersUseCaseImpl
+    ): GetWatchProvidersUseCase
 
     @Binds
     abstract fun bindIsFavoriteMediaUseCase(

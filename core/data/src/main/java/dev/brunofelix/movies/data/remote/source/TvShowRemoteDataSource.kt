@@ -5,6 +5,7 @@ import dev.brunofelix.movies.domain.model.Episode
 import dev.brunofelix.movies.domain.model.TvShow
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.WatchProviderOffers
 
 /**
  * Remote data source for TV Show-related operations.
@@ -50,12 +51,18 @@ interface TvShowRemoteDataSource {
     suspend fun getCast(id: Long): Result<List<Cast>>
 
     /**
-     * Fetches the streaming services that offer a TV show in [region].
+     * Fetches the streaming services that offer a TV show, split between [region] and the others.
      * @param id The unique TV show identifier.
-     * @param region ISO 3166-1 code of the region, e.g. `BR`.
+     * @param region ISO 3166-1 code of the user's region, e.g. `BR`.
+     * @return A [Result] containing the [WatchProviderOffers].
+     */
+    suspend fun getWatchProviders(id: Long, region: String): Result<WatchProviderOffers>
+
+    /**
+     * Fetches the streaming services that operate in [region] for TV shows.
      * @return A [Result] containing a list of [WatchProvider] domain models.
      */
-    suspend fun getWatchProviders(id: Long, region: String): Result<List<WatchProvider>>
+    suspend fun getWatchProviderCatalog(region: String): Result<List<WatchProvider>>
 
     /**
      * Fetches the episodes of a single season.

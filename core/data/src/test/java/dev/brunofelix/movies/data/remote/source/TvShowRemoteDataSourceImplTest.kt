@@ -3,10 +3,12 @@ package dev.brunofelix.movies.data.remote.source
 import dev.brunofelix.movies.data.remote.TvShowApi
 import dev.brunofelix.movies.data.remote.dto.CreditsRootDto
 import dev.brunofelix.movies.data.remote.dto.VideoRootDto
+import dev.brunofelix.movies.data.remote.dto.WatchProviderCatalogDto
 import dev.brunofelix.movies.data.remote.dto.WatchProviderRegionDto
 import dev.brunofelix.movies.data.remote.dto.WatchProvidersRootDto
 import dev.brunofelix.movies.data.remote.dto.tv_show.TvShowRootDto
 import dev.brunofelix.movies.data.test_util.DtoFactory
+import dev.brunofelix.movies.domain.model.WatchProviderOffers
 import dev.brunofelix.movies.domain.util.exception.RemoteException
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.shouldBe
@@ -113,15 +115,27 @@ class TvShowRemoteDataSourceImplTest : DescribeSpec({
                     )
                 )
 
-                dataSource.getWatchProviders(3L, "BR").getOrThrow().map { it.id } shouldBe listOf(8L)
+                dataSource.getWatchProviders(3L, "BR").getOrThrow().userRegion?.map { it.id } shouldBe listOf(8L)
             }
         }
 
-        it("should return an empty list when the region has no offer") {
+        it("should have no offers when there is no data at all") {
             runTest {
                 coEvery { api.getWatchProviders(3L) } returns Response.success(WatchProvidersRootDto(results = emptyMap()))
 
-                dataSource.getWatchProviders(3L, "BR").getOrThrow() shouldBe emptyList()
+                dataSource.getWatchProviders(3L, "BR").getOrThrow() shouldBe WatchProviderOffers()
+            }
+        }
+    }
+
+    describe("getWatchProviderCatalog") {
+        it("should map the services operating in the region") {
+            runTest {
+                coEvery { api.getWatchProviderCatalog("BR") } returns Response.success(
+                    WatchProviderCatalogDto(results = listOf(DtoFactory.watchProviderDto(337L)))
+                )
+
+                dataSource.getWatchProviderCatalog("BR").getOrThrow().map { it.id } shouldBe listOf(337L)
             }
         }
     }

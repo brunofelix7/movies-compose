@@ -7,6 +7,7 @@ import dev.brunofelix.movies.domain.model.Movie
 import dev.brunofelix.movies.domain.model.ReleaseMonth
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.WatchProviderOffers
 import dev.brunofelix.movies.domain.model.enums.ReleaseType
 import dev.brunofelix.movies.domain.util.Resource
 import dev.brunofelix.movies.domain.util.exception.RemoteException
@@ -14,6 +15,7 @@ import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.shouldBe
 import io.mockk.clearAllMocks
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -92,12 +94,12 @@ class MovieRepositoryImplTest : DescribeSpec({
             }
         }
 
-        it("should return the watch providers of the user's region") {
+        it("should return the watch providers split by the user's region") {
             runTest {
-                val providers = listOf(WatchProvider(id = 8L))
-                coEvery { remoteDataSource.getWatchProviders(1L, "BR") } returns Result.success(providers)
+                val offers = WatchProviderOffers(userRegion = listOf(WatchProvider(id = 8L)))
+                coEvery { remoteDataSource.getWatchProviders(1L, "BR") } returns Result.success(offers)
 
-                repository.getWatchProviders(1L) shouldBe Resource.Success(providers)
+                repository.getWatchProviders(1L) shouldBe Resource.Success(offers)
             }
         }
 
@@ -106,6 +108,47 @@ class MovieRepositoryImplTest : DescribeSpec({
                 coEvery { remoteDataSource.getWatchProviders(1L, "BR") } returns Result.failure(error)
 
                 repository.getWatchProviders(1L) shouldBe Resource.Error(error)
+            }
+        }
+    }
+
+    describe("getWatchProviderCatalog") {
+        val catalog = listOf(WatchProvider(id = 337L, name = "Disney Plus"))
+
+        it("should fetch the catalog of the user's region once") {
+            runTest {
+                val repository = MovieRepositoryImpl(remoteDataSource, regionDataSource)
+                coEvery { remoteDataSource.getWatchProviderCatalog("BR") } returns Result.success(catalog)
+
+                repository.getWatchProviderCatalog() shouldBe Resource.Success(catalog)
+                repository.getWatchProviderCatalog() shouldBe Resource.Success(catalog)
+
+                coVerify(exactly = 1) { remoteDataSource.getWatchProviderCatalog("BR") }
+            }
+        }
+
+        it("should fetch the catalog again when the region changes") {
+            runTest {
+                val repository = MovieRepositoryImpl(remoteDataSource, regionDataSource)
+                coEvery { remoteDataSource.getWatchProviderCatalog(any()) } returns Result.success(catalog)
+                repository.getWatchProviderCatalog()
+                every { regionDataSource.getRegion() } returns "PT"
+
+                repository.getWatchProviderCatalog()
+
+                coVerify(exactly = 1) { remoteDataSource.getWatchProviderCatalog("PT") }
+            }
+        }
+
+        it("should not keep a failure, so the next call tries again") {
+            runTest {
+                val repository = MovieRepositoryImpl(remoteDataSource, regionDataSource)
+                coEvery { remoteDataSource.getWatchProviderCatalog("BR") } returns Result.failure(error)
+
+                repository.getWatchProviderCatalog() shouldBe Resource.Error(error)
+                coEvery { remoteDataSource.getWatchProviderCatalog("BR") } returns Result.success(catalog)
+
+                repository.getWatchProviderCatalog() shouldBe Resource.Success(catalog)
             }
         }
     }

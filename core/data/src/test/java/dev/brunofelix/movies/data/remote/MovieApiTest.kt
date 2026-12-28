@@ -275,4 +275,25 @@ class MovieApiTest : DescribeSpec({
             }
         }
     }
+
+    describe("getWatchProviderCatalog") {
+        it("should request the movie services of the region and parse them") {
+            runTest {
+                server.enqueue(
+                    ApiTestFactory.json(
+                        """{ "results": [{ "display_priorities": { "BR": 1 }, "display_priority": 1,
+                        "logo_path": "/disney.jpg", "provider_name": "Disney Plus", "provider_id": 337 }] }"""
+                    )
+                )
+
+                val provider = api.getWatchProviderCatalog(region = "BR").body()!!.results!!.single()
+
+                val url = server.takeRequest().url
+                url.encodedPath shouldBe "/watch/providers/movie"
+                url.queryParameter("watch_region") shouldBe "BR"
+                provider.providerId shouldBe 337L
+                provider.providerName shouldBe "Disney Plus"
+            }
+        }
+    }
 })

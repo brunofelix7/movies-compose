@@ -4,6 +4,7 @@ import dev.brunofelix.movies.domain.model.Cast
 import dev.brunofelix.movies.domain.model.Movie
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.WatchProviderOffers
 import dev.brunofelix.movies.domain.model.enums.ReleaseType
 
 /**
@@ -55,12 +56,18 @@ interface MovieRemoteDataSource {
     suspend fun getCast(id: Long): Result<List<Cast>>
 
     /**
-     * Fetches the streaming services that offer a movie in [region].
+     * Fetches the streaming services that offer a movie, split between [region] and the others.
      * @param id The unique movie identifier.
-     * @param region ISO 3166-1 code of the region, e.g. `BR`.
+     * @param region ISO 3166-1 code of the user's region, e.g. `BR`.
+     * @return A [Result] containing the [WatchProviderOffers].
+     */
+    suspend fun getWatchProviders(id: Long, region: String): Result<WatchProviderOffers>
+
+    /**
+     * Fetches the streaming services that operate in [region] for movies.
      * @return A [Result] containing a list of [WatchProvider] domain models.
      */
-    suspend fun getWatchProviders(id: Long, region: String): Result<List<WatchProvider>>
+    suspend fun getWatchProviderCatalog(region: String): Result<List<WatchProvider>>
 
     /**
      * Fetches movies released between [startDate] and [endDate] through the given [type].

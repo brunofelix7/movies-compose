@@ -6,12 +6,14 @@ import dev.brunofelix.movies.data.remote.mapper.toDomain
 import dev.brunofelix.movies.data.remote.mapper.toDomainList
 import dev.brunofelix.movies.data.remote.mapper.toEpisodeList
 import dev.brunofelix.movies.data.remote.mapper.toWatchProviderList
+import dev.brunofelix.movies.data.remote.mapper.toWatchProviderOffers
 import dev.brunofelix.movies.data.util.BaseRemoteDataSource
 import dev.brunofelix.movies.domain.model.Cast
 import dev.brunofelix.movies.domain.model.Episode
 import dev.brunofelix.movies.domain.model.TvShow
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.WatchProviderOffers
 import javax.inject.Inject
 
 /**
@@ -64,10 +66,17 @@ class TvShowRemoteDataSourceImpl @Inject constructor(
         )
     }
 
-    override suspend fun getWatchProviders(id: Long, region: String): Result<List<WatchProvider>> {
+    override suspend fun getWatchProviders(id: Long, region: String): Result<WatchProviderOffers> {
         return safeApiCall(
             call = { getWatchProviders(id) },
-            transform = { it.toWatchProviderList(region) }
+            transform = { it.toWatchProviderOffers(region) }
+        )
+    }
+
+    override suspend fun getWatchProviderCatalog(region: String): Result<List<WatchProvider>> {
+        return safeApiCall(
+            call = { getWatchProviderCatalog(region) },
+            transform = { it.toWatchProviderList() }
         )
     }
 
