@@ -136,6 +136,37 @@ class WatchAvailabilityLabelTest {
     }
 
     @Test
+    fun shouldRenderBareLogosWithoutCaptionOrCreditInTheIconsStyle() {
+        composeTestRule.setContent {
+            PMovieTheme {
+                WatchAvailabilityLabel(
+                    availability = WatchAvailability.Streaming(
+                        listOf(WatchProvider(id = 8L, name = "Netflix"), WatchProvider(id = 119L, name = "Prime Video"))
+                    ),
+                    style = WatchAvailabilityStyle.Icons
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Netflix").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Prime Video").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Netflix").assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.watch_available_on)).assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.watch_providers_source)).assertDoesNotExist()
+    }
+
+    @Test
+    fun shouldRenderTheStatusWithoutAPillInTheIconsStyle() {
+        composeTestRule.setContent {
+            PMovieTheme {
+                WatchAvailabilityLabel(availability = WatchAvailability.Unknown, style = WatchAvailabilityStyle.Icons)
+            }
+        }
+
+        composeTestRule.onNodeWithText(context.getString(R.string.watch_unknown)).assertIsDisplayed()
+    }
+
+    @Test
     fun shouldRenderTheInTheatersLabel() {
         composeTestRule.setContent {
             PMovieTheme { WatchAvailabilityLabel(availability = WatchAvailability.InTheaters) }
