@@ -2,14 +2,16 @@ package dev.brunofelix.movies.presentation.detail
 
 import dev.brunofelix.movies.domain.model.Cast
 import dev.brunofelix.movies.domain.model.Movie
+import dev.brunofelix.movies.domain.model.RegionWatchProviders
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchAvailability
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.enums.MediaType
 import dev.brunofelix.movies.domain.use_case.DeleteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.GetMovieCastUseCase
 import dev.brunofelix.movies.domain.use_case.GetMovieDetailUseCase
 import dev.brunofelix.movies.domain.use_case.GetMovieVideosUseCase
-import dev.brunofelix.movies.domain.use_case.GetMovieWatchProvidersUseCase
+import dev.brunofelix.movies.domain.use_case.GetWatchProvidersUseCase
 import dev.brunofelix.movies.domain.use_case.IsFavoriteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.SaveMediaUseCase
 import dev.brunofelix.movies.domain.use_case.UpdateFavoriteWatchProvidersUseCase
@@ -44,7 +46,7 @@ class MovieDetailViewModelTest : DescribeSpec({
     val getMovieDetailUseCase = mockk<GetMovieDetailUseCase>()
     val getMovieVideosUseCase = mockk<GetMovieVideosUseCase>()
     val getMovieCastUseCase = mockk<GetMovieCastUseCase>()
-    val getMovieWatchProvidersUseCase = mockk<GetMovieWatchProvidersUseCase>()
+    val getWatchProvidersUseCase = mockk<GetWatchProvidersUseCase>()
     val saveMediaUseCase = mockk<SaveMediaUseCase>()
     val isFavoriteMediaUseCase = mockk<IsFavoriteMediaUseCase>()
     val deleteMediaUseCase = mockk<DeleteMediaUseCase>()
@@ -59,7 +61,7 @@ class MovieDetailViewModelTest : DescribeSpec({
         getMovieDetailUseCase,
         getMovieVideosUseCase,
         getMovieCastUseCase,
-        getMovieWatchProvidersUseCase,
+        getWatchProvidersUseCase,
         saveMediaUseCase,
         isFavoriteMediaUseCase,
         deleteMediaUseCase,
@@ -76,7 +78,7 @@ class MovieDetailViewModelTest : DescribeSpec({
         coEvery { getMovieDetailUseCase(7L) } returns Resource.Success(movie)
         coEvery { getMovieVideosUseCase(7L) } returns Resource.Success(videos)
         coEvery { getMovieCastUseCase(7L) } returns Resource.Success(cast)
-        coEvery { getMovieWatchProvidersUseCase(7L) } returns Resource.Success(providers)
+        coEvery { getWatchProvidersUseCase(7L, MediaType.MOVIE) } returns Resource.Success(RegionWatchProviders(providers))
         coEvery { isFavoriteMediaUseCase(7L) } returns Resource.Success(false)
         coEvery { updateFavoriteWatchProvidersUseCase(any(), any()) } returns Resource.Success(Unit)
     }
@@ -105,7 +107,7 @@ class MovieDetailViewModelTest : DescribeSpec({
             runTest(testDispatcher) {
                 coEvery { getMovieDetailUseCase(7L) } returns
                     Resource.Success(movie.copy(releaseDate = LocalDate.now().toString()))
-                coEvery { getMovieWatchProvidersUseCase(7L) } returns Resource.Success(emptyList())
+                coEvery { getWatchProvidersUseCase(7L, MediaType.MOVIE) } returns Resource.Success(RegionWatchProviders(emptyList()))
                 val viewModel = viewModel()
 
                 viewModel.onAction(MovieDetailUiAction.OnLoad(7L))
@@ -116,7 +118,7 @@ class MovieDetailViewModelTest : DescribeSpec({
 
         it("should show the movie as unavailable when no service offers it") {
             runTest(testDispatcher) {
-                coEvery { getMovieWatchProvidersUseCase(7L) } returns Resource.Success(emptyList())
+                coEvery { getWatchProvidersUseCase(7L, MediaType.MOVIE) } returns Resource.Success(RegionWatchProviders(emptyList()))
                 val viewModel = viewModel()
 
                 viewModel.onAction(MovieDetailUiAction.OnLoad(7L))
@@ -125,11 +127,48 @@ class MovieDetailViewModelTest : DescribeSpec({
             }
         }
 
+        it("should say the streaming services are unknown when the region has no data") {
+            runTest(testDispatcher) {
+                coEvery { getWatchProvidersUseCase(7L, MediaType.MOVIE) } returns Resource.Success(RegionWatchProviders(null))
+                val viewModel = viewModel()
+
+                viewModel.onAction(MovieDetailUiAction.OnLoad(7L))
+
+                viewModel.loadedMovie().watchAvailability shouldBe WatchAvailability.Unknown
+            }
+        }
+
+        it("should show and store the streaming services estimated from other regions") {
+            runTest(testDispatcher) {
+                coEvery { getWatchProvidersUseCase(7L, MediaType.MOVIE) } returns
+                    Resource.Success(RegionWatchProviders(providers, isEstimated = true))
+                coEvery { isFavoriteMediaUseCase(7L) } returns Resource.Success(true)
+                val viewModel = viewModel()
+
+                viewModel.onAction(MovieDetailUiAction.OnLoad(7L))
+
+                viewModel.loadedMovie().watchAvailability shouldBe
+                    WatchAvailability.Streaming(providers, isEstimated = true)
+                coVerify(exactly = 1) { updateFavoriteWatchProvidersUseCase(7L, providers) }
+            }
+        }
+
+        it("should store no providers for a favorite whose region has no data") {
+            runTest(testDispatcher) {
+                coEvery { getWatchProvidersUseCase(7L, MediaType.MOVIE) } returns Resource.Success(RegionWatchProviders(null))
+                coEvery { isFavoriteMediaUseCase(7L) } returns Resource.Success(true)
+
+                viewModel().onAction(MovieDetailUiAction.OnLoad(7L))
+
+                coVerify(exactly = 1) { updateFavoriteWatchProvidersUseCase(7L, emptyList()) }
+            }
+        }
+
         it("should still show the movie when the videos, the cast and the streaming services fail") {
             runTest(testDispatcher) {
                 coEvery { getMovieVideosUseCase(7L) } returns Resource.Error(RemoteException.Unknown())
                 coEvery { getMovieCastUseCase(7L) } returns Resource.Error(RemoteException.Unknown())
-                coEvery { getMovieWatchProvidersUseCase(7L) } returns Resource.Error(RemoteException.Unknown())
+                coEvery { getWatchProvidersUseCase(7L, MediaType.MOVIE) } returns Resource.Error(RemoteException.Unknown())
                 val viewModel = viewModel()
 
                 viewModel.onAction(MovieDetailUiAction.OnLoad(7L))
@@ -194,7 +233,7 @@ class MovieDetailViewModelTest : DescribeSpec({
         it("should keep the stored streaming services of a favorite when they fail to load") {
             runTest(testDispatcher) {
                 coEvery { isFavoriteMediaUseCase(7L) } returns Resource.Success(true)
-                coEvery { getMovieWatchProvidersUseCase(7L) } returns Resource.Error(RemoteException.NoInternet())
+                coEvery { getWatchProvidersUseCase(7L, MediaType.MOVIE) } returns Resource.Error(RemoteException.NoInternet())
 
                 viewModel().onAction(MovieDetailUiAction.OnLoad(7L))
 
@@ -241,7 +280,7 @@ class MovieDetailViewModelTest : DescribeSpec({
 
         it("should save the movie with unknown streaming services when they failed to load") {
             runTest(testDispatcher) {
-                coEvery { getMovieWatchProvidersUseCase(7L) } returns Resource.Error(RemoteException.Unknown())
+                coEvery { getWatchProvidersUseCase(7L, MediaType.MOVIE) } returns Resource.Error(RemoteException.Unknown())
                 coEvery { saveMediaUseCase(any()) } returns Resource.Success(Unit)
                 val viewModel = viewModel()
                 viewModel.onAction(MovieDetailUiAction.OnLoad(7L))

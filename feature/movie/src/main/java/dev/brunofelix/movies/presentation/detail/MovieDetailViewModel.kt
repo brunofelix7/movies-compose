@@ -6,11 +6,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.brunofelix.movies.domain.model.Movie
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.enums.MediaType
 import dev.brunofelix.movies.domain.use_case.DeleteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.GetMovieCastUseCase
 import dev.brunofelix.movies.domain.use_case.GetMovieDetailUseCase
 import dev.brunofelix.movies.domain.use_case.GetMovieVideosUseCase
-import dev.brunofelix.movies.domain.use_case.GetMovieWatchProvidersUseCase
+import dev.brunofelix.movies.domain.use_case.GetWatchProvidersUseCase
 import dev.brunofelix.movies.domain.use_case.IsFavoriteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.SaveMediaUseCase
 import dev.brunofelix.movies.domain.use_case.UpdateFavoriteWatchProvidersUseCase
@@ -39,7 +40,7 @@ class MovieDetailViewModel @Inject constructor(
     private val getMovieDetailUseCase: GetMovieDetailUseCase,
     private val getMovieVideosUseCase: GetMovieVideosUseCase,
     private val getMovieCastUseCase: GetMovieCastUseCase,
-    private val getMovieWatchProvidersUseCase: GetMovieWatchProvidersUseCase,
+    private val getWatchProvidersUseCase: GetWatchProvidersUseCase,
     private val saveMediaUseCase: SaveMediaUseCase,
     private val isFavoriteMediaUseCase: IsFavoriteMediaUseCase,
     private val deleteMediaUseCase: DeleteMediaUseCase,
@@ -55,7 +56,10 @@ class MovieDetailViewModel @Inject constructor(
     private var movieId: Long? = null
     private var movie: Movie? = null
 
-    /** `null` when they could not be loaded, so a favorite saved now gets them on the next sync. */
+    /**
+     * What a favorite stores: `null` when they could not be loaded, so the next sync fetches
+     * them, and empty when the region has no streaming data nor estimate, like the sync stores it.
+     */
     private var watchProviders: List<WatchProvider>? = null
 
     fun onAction(action: MovieDetailUiAction) {
@@ -77,15 +81,16 @@ class MovieDetailViewModel @Inject constructor(
             val details = async { getMovieDetailUseCase(id) }
             val videos = async { getMovieVideosUseCase(id) }
             val cast = async { getMovieCastUseCase(id) }
-            val providers = async { getMovieWatchProvidersUseCase(id) }
+            val providers = async { getWatchProvidersUseCase(id, MediaType.MOVIE) }
 
             when (val result = details.await()) {
                 is Resource.Success -> {
                     movie = result.data
-                    watchProviders = (providers.await() as? Resource.Success)?.data
+                    val loadedProviders = providers.await() as? Resource.Success
+                    watchProviders = loadedProviders?.let { it.data.providers.orEmpty() }
                     val trailerKey = (videos.await() as? Resource.Success<List<Video>>)?.data?.toTrailerKey()
                     val castList = (cast.await() as? Resource.Success)?.data.orEmpty().map { it.toUiModel() }
-                    val availability = watchProviders?.let { result.data.toWatchAvailability(it) }
+                    val availability = loadedProviders?.let { result.data.toWatchAvailability(it.data) }
                     _uiState.update {
                         it.copy(
                             movie = UiState.Success(
