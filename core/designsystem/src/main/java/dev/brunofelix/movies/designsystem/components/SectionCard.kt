@@ -18,10 +18,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import dev.brunofelix.movies.designsystem.theme.OutlineSubtle
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
 import dev.brunofelix.movies.designsystem.theme.ScrimLight
+import dev.brunofelix.movies.designsystem.theme.shapeCircle
 import dev.brunofelix.movies.designsystem.theme.shapeRounded16
 import dev.brunofelix.movies.designsystem.theme.size1
 import dev.brunofelix.movies.designsystem.theme.size30
@@ -29,53 +31,93 @@ import dev.brunofelix.movies.designsystem.theme.size5
 import dev.brunofelix.movies.designsystem.theme.spacing16
 import dev.brunofelix.movies.designsystem.theme.spacing8
 
+/**
+ * [Outlined] wraps the section in a translucent card with a subtle border; [Plain] draws only
+ * the title and the content, aligned with whatever padding the parent gives them.
+ */
+enum class SectionCardStyle { Outlined, Plain }
+
 @Composable
 fun SectionCard(
     title: String,
     modifier: Modifier = Modifier,
+    style: SectionCardStyle = SectionCardStyle.Outlined,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
-        shape = shapeRounded16,
-        colors = CardDefaults.cardColors(
-            containerColor = ScrimLight
-        ),
-        border = BorderStroke(size1, OutlineSubtle),
+    when (style) {
+        SectionCardStyle.Outlined -> Card(
+            shape = shapeRounded16,
+            colors = CardDefaults.cardColors(
+                containerColor = ScrimLight
+            ),
+            border = BorderStroke(size1, OutlineSubtle),
+            modifier = modifier.fillMaxWidth()
+        ) {
+            SectionBody(
+                title = title,
+                modifier = Modifier.padding(spacing16),
+                content = content
+            )
+        }
+        SectionCardStyle.Plain -> SectionBody(
+            title = title,
+            modifier = modifier,
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun SectionBody(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(spacing16),
+        horizontalAlignment = Alignment.Start,
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(spacing16),
-            horizontalAlignment = Alignment.Start,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(spacing16)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing8)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(spacing8)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(size5)
-                        .height(size30)
-                        .background(MaterialTheme.colorScheme.primary)
-                )
-                Text(
-                    text = title,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
-            content()
+            Box(
+                modifier = Modifier
+                    .width(size5)
+                    .height(size30)
+                    .clip(shapeCircle)
+                    .background(MaterialTheme.colorScheme.primary)
+            )
+            Text(
+                text = title,
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+        content()
+    }
+}
+
+@Preview
+@Composable
+private fun OutlinedPreview() {
+    PMovieTheme {
+        SectionCard(title = "Overview") {
+            Text(
+                text = "Lorem ipsum dolor sit amet.",
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.bodyLarge
+            )
         }
     }
 }
 
 @Preview
 @Composable
-private fun Preview() {
+private fun PlainPreview() {
     PMovieTheme {
-        SectionCard(title = "Overview") {
+        SectionCard(title = "Overview", style = SectionCardStyle.Plain) {
             Text(
                 text = "Lorem ipsum dolor sit amet.",
                 color = MaterialTheme.colorScheme.onBackground,

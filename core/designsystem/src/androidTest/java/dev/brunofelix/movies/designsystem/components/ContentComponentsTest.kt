@@ -38,6 +38,16 @@ class SectionCardTest {
         composeTestRule.onNodeWithText("Overview").assertIsDisplayed()
         composeTestRule.onNodeWithText("Card content").assertIsDisplayed()
     }
+
+    @Test
+    fun shouldRenderTitleAndContentInThePlainStyle() {
+        composeTestRule.setContent {
+            PMovieTheme { SectionCard(title = "Cast", style = SectionCardStyle.Plain) { Text("Plain content") } }
+        }
+
+        composeTestRule.onNodeWithText("Cast").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Plain content").assertIsDisplayed()
+    }
 }
 
 @RunWith(AndroidJUnit4::class)
