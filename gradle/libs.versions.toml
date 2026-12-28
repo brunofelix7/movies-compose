@@ -1,48 +1,48 @@
 [versions]
 # Project
-agp = "9.3.1"
-kotlin = "2.4.10"
-ksp = "2.3.10"
+agp = "9.5.3"
+kotlin = "2.5.0"
+ksp = "2.3.16"
 
 # Compose
-composeBom = "2026.06.01"
-compose = "1.12.0"
-material3 = "1.4.0"
+composeBom = "2026.12.00"
+compose = "1.13.1"
+material3 = "1.5.0"
 materialIconsExtended = "1.7.8"
-activityCompose = "1.13.0"
-nav3 = "1.1.6"
+activityCompose = "1.13.1"
+nav3 = "1.2.2"
 coilCompose = "2.7.0"
 
 # AndroidX & Google
-coreKtx = "1.19.0"
+coreKtx = "1.20.0"
 coreSplashscreen = "1.2.0"
-appcompat = "1.7.1"
-lifecycle = "2.11.0"
-paging = "3.5.0"
-room = "2.8.4"
-datastore = "1.2.1"
-hilt = "2.60.1"
+appcompat = "1.8.0"
+lifecycle = "2.11.1"
+paging = "3.5.3"
+room = "2.8.5"
+datastore = "1.3.0"
+hilt = "2.61"
 hiltAndroidx = "1.4.0"
 javaxInject = "1"
 
 # Networking & DI
-okhttp = "5.5.0"
+okhttp = "5.5.1"
 retrofit = "3.0.0"
 coroutines = "1.11.0"
-serialization = "1.11.0"
-youtubePlayer = "13.0.0"
+serialization = "1.13.0"
+youtubePlayer = "13.1.0"
 
 # Utilities
 timber = "5.0.1"
-kotlinMetadataJvm = "2.4.0"
+kotlinMetadataJvm = "2.5.0"
 
 # Testing
 junit = "4.13.2"
 junitVersion = "1.3.0"
 testRunner = "1.7.0"
 espressoCore = "3.7.0"
-kotest = "6.2.4"
-mockk = "1.14.11"
+kotest = "6.3.0"
+mockk = "1.14.13"
 turbine = "1.2.1"
 
 [libraries]
