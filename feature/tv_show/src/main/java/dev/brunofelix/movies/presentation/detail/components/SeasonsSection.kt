@@ -45,6 +45,7 @@ import dev.brunofelix.movies.designsystem.components.EmptyImage
 import dev.brunofelix.movies.designsystem.components.LoadingState
 import dev.brunofelix.movies.designsystem.components.PagingRetry
 import dev.brunofelix.movies.designsystem.components.SectionCard
+import dev.brunofelix.movies.designsystem.components.SectionCardStyle
 import dev.brunofelix.movies.designsystem.theme.OutlineSubtle
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
 import dev.brunofelix.movies.designsystem.theme.ScrimHeavy
@@ -82,6 +83,7 @@ internal fun SeasonsSection(
 
     SectionCard(
         title = stringResource(R.string.seasons_title),
+        style = SectionCardStyle.Plain,
         modifier = modifier
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(spacing4)) {

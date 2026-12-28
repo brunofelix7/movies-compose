@@ -2,6 +2,7 @@ package dev.brunofelix.movies.presentation.detail.components
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -28,12 +29,14 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import dev.brunofelix.movies.designsystem.components.SectionCard
+import dev.brunofelix.movies.designsystem.components.SectionCardStyle
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
 import dev.brunofelix.movies.designsystem.theme.ScrimHeavy
 import dev.brunofelix.movies.designsystem.theme.ScrimMedium
 import dev.brunofelix.movies.designsystem.theme.size200
 import dev.brunofelix.movies.designsystem.theme.spacing100
 import dev.brunofelix.movies.designsystem.theme.spacing16
+import dev.brunofelix.movies.designsystem.theme.spacing32
 import dev.brunofelix.movies.domain.model.MovieGenre
 import dev.brunofelix.movies.domain.model.WatchAvailability
 import dev.brunofelix.movies.domain.model.WatchProvider
@@ -133,6 +136,7 @@ internal fun TvShowDetailContent(
             }
 
             Column(
+                verticalArrangement = Arrangement.spacedBy(spacing32),
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(background)
@@ -141,20 +145,16 @@ internal fun TvShowDetailContent(
                 SeasonsSection(
                     seasons = tvShow.seasons,
                     state = seasonsState,
-                    modifier = Modifier.padding(bottom = spacing16),
                     onSeasonToggle = onSeasonToggle,
                     onSeasonRetry = onSeasonRetry
                 )
 
-                MovieOverview(
-                    overview = tvShow.overview,
-                    modifier = Modifier.padding(bottom = spacing16)
-                )
+                MovieOverview(overview = tvShow.overview)
 
                 tvShow.trailerKey?.let { key ->
                     SectionCard(
                         title = stringResource(PresentationR.string.trailer),
-                        modifier = Modifier.padding(bottom = spacing16)
+                        style = SectionCardStyle.Plain
                     ) {
                         YouTubePlayer(
                             videoId = key,
@@ -165,10 +165,7 @@ internal fun TvShowDetailContent(
                     }
                 }
 
-                CastSection(
-                    cast = tvShow.cast,
-                    modifier = Modifier.padding(bottom = spacing16)
-                )
+                CastSection(cast = tvShow.cast)
 
                 Spacer(modifier = Modifier.height(spacing100))
             }
