@@ -117,6 +117,25 @@ class WatchAvailabilityLabelTest {
     }
 
     @Test
+    fun shouldIntroduceEstimatedProvidersAsLikely() {
+        composeTestRule.setContent {
+            PMovieTheme {
+                WatchAvailabilityLabel(
+                    availability = WatchAvailability.Streaming(
+                        providers = listOf(WatchProvider(id = 337L, name = "Disney Plus")),
+                        isEstimated = true
+                    )
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText(context.getString(R.string.watch_likely_available_on)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.watch_estimate_note)).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Disney Plus").assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.watch_available_on)).assertDoesNotExist()
+    }
+
+    @Test
     fun shouldRenderTheInTheatersLabel() {
         composeTestRule.setContent {
             PMovieTheme { WatchAvailabilityLabel(availability = WatchAvailability.InTheaters) }
@@ -134,6 +153,16 @@ class WatchAvailabilityLabelTest {
 
         composeTestRule.onNodeWithText(context.getString(R.string.watch_unavailable)).assertIsDisplayed()
         composeTestRule.onNodeWithText(context.getString(R.string.watch_providers_source)).assertDoesNotExist()
+    }
+
+    @Test
+    fun shouldRenderTheUnknownLabel() {
+        composeTestRule.setContent {
+            PMovieTheme { WatchAvailabilityLabel(availability = WatchAvailability.Unknown) }
+        }
+
+        composeTestRule.onNodeWithText(context.getString(R.string.watch_unknown)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.watch_unavailable)).assertDoesNotExist()
     }
 }
 

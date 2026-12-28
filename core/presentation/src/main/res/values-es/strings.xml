@@ -20,9 +20,12 @@
     <string name="trailer">Tráiler</string>
     <string name="cast_title">Reparto</string>
     <string name="watch_available_on">Disponible en</string>
+    <string name="watch_likely_available_on">Probablemente disponible en</string>
+    <string name="watch_estimate_note">Estimación basada en otros países</string>
     <string name="watch_providers_source">Datos de streaming: JustWatch</string>
     <string name="watch_in_theaters">En cines ahora</string>
     <string name="watch_unavailable">No disponible en streaming</string>
+    <string name="watch_unknown">Sin información de streaming en tu región</string>
 
     <!-- Favorites -->
     <string name="delete_media_error">No se pudo eliminar el elemento</string>

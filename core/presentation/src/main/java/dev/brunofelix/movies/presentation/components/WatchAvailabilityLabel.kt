@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Theaters
 import androidx.compose.material.icons.outlined.TvOff
 import androidx.compose.material3.Icon
@@ -42,7 +43,9 @@ import dev.brunofelix.movies.domain.model.WatchProvider
 
 /**
  * Centred row of pills telling where a movie or TV show can be watched: one per streaming
- * service, or a single pill saying it is in theaters or not on streaming.
+ * service, or a single pill saying it is in theaters, not on streaming, or that the user's
+ * region has no streaming data. Services estimated from other regions are introduced as
+ * likely, with a note saying so.
  *
  * The streaming services come from JustWatch through TMDB, whose terms require crediting
  * JustWatch wherever they are shown.
@@ -61,7 +64,9 @@ fun WatchAvailabilityLabel(
         when (availability) {
             is WatchAvailability.Streaming -> {
                 Text(
-                    text = stringResource(R.string.watch_available_on),
+                    text = stringResource(
+                        if (availability.isEstimated) R.string.watch_likely_available_on else R.string.watch_available_on
+                    ),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -76,6 +81,13 @@ fun WatchAvailabilityLabel(
                         }
                     }
                 }
+                if (availability.isEstimated) {
+                    Text(
+                        text = stringResource(R.string.watch_estimate_note),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
                 Text(
                     text = stringResource(R.string.watch_providers_source),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -87,6 +99,9 @@ fun WatchAvailabilityLabel(
             }
             WatchAvailability.Unavailable -> AvailabilityPill(text = stringResource(R.string.watch_unavailable)) {
                 PillIcon(icon = Icons.Outlined.TvOff, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            WatchAvailability.Unknown -> AvailabilityPill(text = stringResource(R.string.watch_unknown)) {
+                PillIcon(icon = Icons.AutoMirrored.Outlined.HelpOutline, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -149,6 +164,19 @@ private fun StreamingPreview() {
 
 @Preview
 @Composable
+private fun EstimatedPreview() {
+    PMovieTheme {
+        WatchAvailabilityLabel(
+            availability = WatchAvailability.Streaming(
+                providers = listOf(WatchProvider(id = 337L, name = "Disney Plus")),
+                isEstimated = true
+            )
+        )
+    }
+}
+
+@Preview
+@Composable
 private fun InTheatersPreview() {
     PMovieTheme {
         WatchAvailabilityLabel(availability = WatchAvailability.InTheaters)
@@ -160,5 +188,13 @@ private fun InTheatersPreview() {
 private fun UnavailablePreview() {
     PMovieTheme {
         WatchAvailabilityLabel(availability = WatchAvailability.Unavailable)
+    }
+}
+
+@Preview
+@Composable
+private fun UnknownPreview() {
+    PMovieTheme {
+        WatchAvailabilityLabel(availability = WatchAvailability.Unknown)
     }
 }
