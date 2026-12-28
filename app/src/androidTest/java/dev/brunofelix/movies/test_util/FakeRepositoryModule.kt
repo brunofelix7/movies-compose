@@ -13,6 +13,7 @@ import dev.brunofelix.movies.domain.model.ReleaseMonth
 import dev.brunofelix.movies.domain.model.TvShow
 import dev.brunofelix.movies.domain.model.Video
 import dev.brunofelix.movies.domain.model.WatchProvider
+import dev.brunofelix.movies.domain.model.WatchProviderOffers
 import dev.brunofelix.movies.domain.model.enums.LanguageEnum
 import dev.brunofelix.movies.domain.model.enums.ReleaseType
 import dev.brunofelix.movies.domain.repository.AppInfoRepository
@@ -49,7 +50,9 @@ object FakeRepositoryModule {
         override suspend fun getTopRatedMovies(page: Int): Resource<List<Movie>> = Resource.Success(listOf(FakeData.movie))
         override suspend fun getVideos(id: Long): Resource<List<Video>> = Resource.Success(emptyList())
         override suspend fun getCast(id: Long): Resource<List<Cast>> = Resource.Success(emptyList())
-        override suspend fun getWatchProviders(id: Long): Resource<List<WatchProvider>> = Resource.Success(emptyList())
+        override suspend fun getWatchProviders(id: Long): Resource<WatchProviderOffers> =
+            Resource.Success(WatchProviderOffers(userRegion = emptyList()))
+        override suspend fun getWatchProviderCatalog(): Resource<List<WatchProvider>> = Resource.Success(emptyList())
         override suspend fun getReleases(month: ReleaseMonth, type: ReleaseType, page: Int): Resource<List<Movie>> =
             Resource.Success(listOf(FakeData.movie))
     }
@@ -62,7 +65,9 @@ object FakeRepositoryModule {
         override suspend fun getDetails(id: Long): Resource<TvShow> = Resource.Success(FakeData.tvShow)
         override suspend fun getVideos(id: Long): Resource<List<Video>> = Resource.Success(emptyList())
         override suspend fun getCast(id: Long): Resource<List<Cast>> = Resource.Success(emptyList())
-        override suspend fun getWatchProviders(id: Long): Resource<List<WatchProvider>> = Resource.Success(emptyList())
+        override suspend fun getWatchProviders(id: Long): Resource<WatchProviderOffers> =
+            Resource.Success(WatchProviderOffers(userRegion = emptyList()))
+        override suspend fun getWatchProviderCatalog(): Resource<List<WatchProvider>> = Resource.Success(emptyList())
         override suspend fun getSeasonEpisodes(id: Long, seasonNumber: Int): Resource<List<Episode>> =
             Resource.Success(emptyList())
         override suspend fun getReleases(month: ReleaseMonth, page: Int): Resource<List<TvShow>> =
