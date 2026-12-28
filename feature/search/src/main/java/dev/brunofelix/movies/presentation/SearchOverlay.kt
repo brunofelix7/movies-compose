@@ -74,27 +74,34 @@ fun SearchOverlayRoute(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
 
+    val dismissKeyboard = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+    }
+
     ObserveAsEvents(viewModel.uiEvent) { event ->
         when (event) {
             SearchUiEvent.Close -> onClose()
-            is SearchUiEvent.NavigateToDetails -> onNavigateToDetails(event.media)
+            is SearchUiEvent.NavigateToDetails -> {
+                dismissKeyboard()
+                onNavigateToDetails(event.media)
+            }
         }
     }
 
+    // Only a new session opens the keyboard: coming back from a detail screen leaves it closed
+    // until the user taps the search bar again.
     LaunchedEffect(isActive) {
-        if (!isActive) viewModel.onAction(SearchUiAction.OnSessionEnd)
-    }
-
-    // Follows visibility rather than the session, so coming back from a detail screen puts
-    // the caret and the keyboard back on the search bar.
-    LaunchedEffect(isVisible) {
-        if (isVisible) {
+        if (isActive && isVisible) {
             focusRequester.requestFocus()
             keyboardController?.show()
-        } else {
-            focusManager.clearFocus()
-            keyboardController?.hide()
+        } else if (!isActive) {
+            viewModel.onAction(SearchUiAction.OnSessionEnd)
         }
+    }
+
+    LaunchedEffect(isVisible) {
+        if (!isVisible) dismissKeyboard()
     }
 
     BackHandler(enabled = isVisible) { viewModel.onAction(SearchUiAction.OnClose) }
