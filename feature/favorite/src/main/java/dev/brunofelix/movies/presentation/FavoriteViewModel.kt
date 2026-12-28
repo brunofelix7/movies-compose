@@ -5,19 +5,13 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.brunofelix.movies.domain.model.Media
 import dev.brunofelix.movies.domain.model.WatchProvider
-import dev.brunofelix.movies.domain.use_case.DeleteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.GetFavoriteMediasUseCase
 import dev.brunofelix.movies.domain.use_case.SyncFavoriteWatchProvidersUseCase
-import dev.brunofelix.movies.domain.util.Resource
 import dev.brunofelix.movies.domain.util.extension.isSameServiceAs
 import dev.brunofelix.movies.domain.util.extension.mergeVariants
-import dev.brunofelix.movies.core.presentation.R
-import dev.brunofelix.movies.presentation.mapper.toUiModel
-import dev.brunofelix.movies.presentation.model.MediaUiModel
-import dev.brunofelix.movies.presentation.util.UiState
-import dev.brunofelix.movies.presentation.util.UiText
-import dev.brunofelix.movies.presentation.util.extension.toUiText
 import dev.brunofelix.movies.presentation.model.FavoriteCategory
+import dev.brunofelix.movies.presentation.util.UiState
+import dev.brunofelix.movies.presentation.util.extension.toUiText
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +19,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -37,16 +30,14 @@ private const val STOP_TIMEOUT_MILLIS = 5_000L
 @HiltViewModel
 class FavoriteViewModel @Inject constructor(
     getFavoriteMediasUseCase: GetFavoriteMediasUseCase,
-    private val deleteMediaUseCase: DeleteMediaUseCase,
     syncFavoriteWatchProvidersUseCase: SyncFavoriteWatchProvidersUseCase
 ) : ViewModel() {
 
     private val selectedCategory = MutableStateFlow(FavoriteCategory.MOVIES)
     private val selectedProviderId = MutableStateFlow<Long?>(null)
-    private var favoriteMedias: List<Media> = emptyList()
 
     val uiState: StateFlow<FavoriteUiState> = combine(
-        getFavoriteMediasUseCase().onEach { favoriteMedias = it },
+        getFavoriteMediasUseCase(),
         selectedCategory,
         selectedProviderId
     ) { medias, category, providerId ->
@@ -59,7 +50,7 @@ class FavoriteViewModel @Inject constructor(
             selectedCategory = category,
             providers = providers,
             selectedProviderId = selected?.id,
-            medias = if (filtered.isEmpty()) UiState.Empty else UiState.Success(filtered.map { it.toUiModel() })
+            medias = if (filtered.isEmpty()) UiState.Empty else UiState.Success(filtered)
         )
     }
         .onStart { emit(FavoriteUiState(selectedCategory = selectedCategory.value, medias = UiState.Loading)) }
@@ -81,24 +72,10 @@ class FavoriteViewModel @Inject constructor(
         when (action) {
             is FavoriteUiAction.OnCategorySelected -> selectedCategory.value = action.category
             is FavoriteUiAction.OnProviderSelected -> selectedProviderId.value = action.providerId
-            is FavoriteUiAction.OnMediaClick -> findMedia(action.media)?.let { media ->
-                viewModelScope.launch { _uiEvent.send(FavoriteUiEvent.NavigateToDetails(media)) }
-            }
-            is FavoriteUiAction.OnDelete -> delete(action.media)
-        }
-    }
-
-    private fun delete(mediaUi: MediaUiModel) {
-        val media = findMedia(mediaUi) ?: return
-        viewModelScope.launch {
-            if (deleteMediaUseCase(media) is Resource.Error) {
-                _uiEvent.send(FavoriteUiEvent.ShowToast(UiText.StringResource(R.string.delete_media_error)))
+            is FavoriteUiAction.OnMediaClick -> viewModelScope.launch {
+                _uiEvent.send(FavoriteUiEvent.NavigateToDetails(action.media))
             }
         }
-    }
-
-    private fun findMedia(mediaUi: MediaUiModel): Media? {
-        return favoriteMedias.find { it.id == mediaUi.id && it.type == mediaUi.type }
     }
 }
 

@@ -1,9 +1,9 @@
 package dev.brunofelix.movies.presentation
 
+import dev.brunofelix.movies.domain.model.Media
 import dev.brunofelix.movies.domain.model.WatchProvider
-import dev.brunofelix.movies.presentation.model.MediaUiModel
-import dev.brunofelix.movies.presentation.util.UiState
 import dev.brunofelix.movies.presentation.model.FavoriteCategory
+import dev.brunofelix.movies.presentation.util.UiState
 
 /**
  * @property providers Streaming services that offer at least one favorite of the selected
@@ -14,5 +14,5 @@ data class FavoriteUiState(
     val selectedCategory: FavoriteCategory = FavoriteCategory.MOVIES,
     val providers: List<WatchProvider> = emptyList(),
     val selectedProviderId: Long? = null,
-    val medias: UiState<List<MediaUiModel>> = UiState.Initial
+    val medias: UiState<List<Media>> = UiState.Initial
 )

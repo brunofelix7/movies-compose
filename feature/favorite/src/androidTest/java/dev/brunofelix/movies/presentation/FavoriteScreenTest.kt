@@ -3,6 +3,7 @@ package dev.brunofelix.movies.presentation
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -12,29 +13,23 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.brunofelix.movies.designsystem.components.LOADING_STATE_TEST_TAG
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
+import dev.brunofelix.movies.domain.model.Media
 import dev.brunofelix.movies.domain.model.WatchProvider
 import dev.brunofelix.movies.domain.model.enums.MediaType
-import dev.brunofelix.movies.presentation.model.MediaUiModel
-import dev.brunofelix.movies.presentation.util.UiState
-import dev.brunofelix.movies.presentation.util.UiText
 import dev.brunofelix.movies.feature.favorite.R
-import dev.brunofelix.movies.presentation.components.FavoriteItem
+import dev.brunofelix.movies.presentation.components.FavoriteGrid
 import dev.brunofelix.movies.presentation.components.WatchProviderSelector
 import dev.brunofelix.movies.presentation.model.FavoriteCategory
+import dev.brunofelix.movies.presentation.util.UiState
+import dev.brunofelix.movies.presentation.util.UiText
 import io.kotest.matchers.shouldBe
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import dev.brunofelix.movies.core.presentation.R as PresentationR
 
-private val dune = MediaUiModel(
-    id = 1L,
-    title = "Dune",
-    releaseDate = "22/10/2021",
-    duration = "155min",
-    voteAverage = "8.1",
-    type = MediaType.MOVIE
-)
+private val dune = Media(id = 1L, title = "Dune", type = MediaType.MOVIE)
+private val alien = Media(id = 2L, title = "Alien", type = MediaType.MOVIE)
 
 private val netflix = WatchProvider(id = 8L, name = "Netflix")
 private val prime = WatchProvider(id = 119L, name = "Prime Video")
@@ -57,15 +52,16 @@ class FavoriteScreenTest {
     }
 
     @Test
-    fun shouldRenderTheFavoritesWhenStateIsSuccess() {
+    fun shouldRenderTheFavoritesAsPostersWhenStateIsSuccess() {
         composeTestRule.setContent {
             PMovieTheme {
-                FavoriteScreen(uiState = FavoriteUiState(medias = UiState.Success(listOf(dune))), onAction = {})
+                FavoriteScreen(uiState = FavoriteUiState(medias = UiState.Success(listOf(dune, alien))), onAction = {})
             }
         }
 
         composeTestRule.onNodeWithText(context.getString(PresentationR.string.movies)).assertIsDisplayed()
-        composeTestRule.onNodeWithText("Dune").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Dune").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Alien").assertIsDisplayed()
     }
 
     @Test
@@ -104,12 +100,30 @@ class FavoriteScreenTest {
         }
 
         composeTestRule.onNodeWithText(context.getString(PresentationR.string.tv_shows)).performClick()
-        composeTestRule.onNodeWithText("Dune").performClick()
+        composeTestRule.onNodeWithContentDescription("Dune").performClick()
 
         actions shouldBe listOf(
             FavoriteUiAction.OnCategorySelected(FavoriteCategory.TV_SHOWS),
             FavoriteUiAction.OnMediaClick(dune)
         )
+    }
+
+    @Test
+    fun shouldNotRemoveAFavoriteBySwiping() {
+        val actions = mutableListOf<FavoriteUiAction>()
+        composeTestRule.setContent {
+            PMovieTheme {
+                FavoriteScreen(
+                    uiState = FavoriteUiState(medias = UiState.Success(listOf(dune))),
+                    onAction = { actions += it }
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Dune").performTouchInput { swipeLeft() }
+        composeTestRule.waitForIdle()
+
+        actions shouldBe emptyList()
     }
 
     @Test
@@ -149,53 +163,25 @@ class FavoriteScreenTest {
             FavoriteUiAction.OnProviderSelected(null)
         )
     }
-
-    @Test
-    fun shouldTriggerDeleteWhenSwipedToTheStart() {
-        val actions = mutableListOf<FavoriteUiAction>()
-        composeTestRule.setContent {
-            PMovieTheme {
-                FavoriteScreen(
-                    uiState = FavoriteUiState(medias = UiState.Success(listOf(dune))),
-                    onAction = { actions += it }
-                )
-            }
-        }
-
-        composeTestRule.onNodeWithText("Dune").performTouchInput { swipeLeft() }
-        composeTestRule.waitForIdle()
-
-        actions shouldBe listOf(FavoriteUiAction.OnDelete(dune))
-    }
 }
 
 @RunWith(AndroidJUnit4::class)
-class FavoriteItemTest {
+class FavoriteGridTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
 
     @Test
-    fun shouldRenderTheMovieDetailsAndTriggerClick() {
-        var clicks = 0
+    fun shouldRenderEveryPosterAndReportTheClickedMedia() {
+        val clicked = mutableListOf<Media>()
         composeTestRule.setContent {
-            PMovieTheme { FavoriteItem(media = dune, onClick = { clicks++ }) }
+            PMovieTheme { FavoriteGrid(medias = listOf(dune, alien), onMediaClick = { clicked += it }) }
         }
 
-        composeTestRule.onNodeWithText("22/10/2021").assertIsDisplayed()
-        composeTestRule.onNodeWithText("155min").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Dune").performClick()
+        composeTestRule.onNodeWithContentDescription("Dune").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Alien").performClick()
 
-        clicks shouldBe 1
-    }
-
-    @Test
-    fun shouldHideTheDurationOfATvShow() {
-        composeTestRule.setContent {
-            PMovieTheme { FavoriteItem(media = dune.copy(type = MediaType.TV_SHOW)) }
-        }
-
-        composeTestRule.onNodeWithText("155min").assertDoesNotExist()
+        clicked shouldBe listOf(alien)
     }
 }
 

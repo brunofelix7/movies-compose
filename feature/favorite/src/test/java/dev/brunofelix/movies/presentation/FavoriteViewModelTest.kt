@@ -3,13 +3,10 @@ package dev.brunofelix.movies.presentation
 import dev.brunofelix.movies.domain.model.Media
 import dev.brunofelix.movies.domain.model.WatchProvider
 import dev.brunofelix.movies.domain.model.enums.MediaType
-import dev.brunofelix.movies.domain.use_case.DeleteMediaUseCase
 import dev.brunofelix.movies.domain.use_case.GetFavoriteMediasUseCase
 import dev.brunofelix.movies.domain.use_case.SyncFavoriteWatchProvidersUseCase
-import dev.brunofelix.movies.domain.util.Resource
 import dev.brunofelix.movies.domain.util.exception.LocalException
 import dev.brunofelix.movies.core.presentation.R
-import dev.brunofelix.movies.presentation.mapper.toUiModel
 import dev.brunofelix.movies.presentation.util.UiState
 import dev.brunofelix.movies.presentation.util.UiText
 import dev.brunofelix.movies.presentation.model.FavoriteCategory
@@ -38,7 +35,6 @@ class FavoriteViewModelTest : DescribeSpec({
 
     val testDispatcher = UnconfinedTestDispatcher()
     val getFavoriteMediasUseCase = mockk<GetFavoriteMediasUseCase>()
-    val deleteMediaUseCase = mockk<DeleteMediaUseCase>()
     val syncFavoriteWatchProvidersUseCase = mockk<SyncFavoriteWatchProvidersUseCase>()
 
     val netflix = WatchProvider(id = 8L, name = "Netflix")
@@ -49,7 +45,7 @@ class FavoriteViewModelTest : DescribeSpec({
     val tvShow = Media(id = 2L, title = "Dark", type = MediaType.TV_SHOW)
     var favorites = MutableStateFlow(listOf(movie, tvShow))
 
-    fun viewModel() = FavoriteViewModel(getFavoriteMediasUseCase, deleteMediaUseCase, syncFavoriteWatchProvidersUseCase)
+    fun viewModel() = FavoriteViewModel(getFavoriteMediasUseCase, syncFavoriteWatchProvidersUseCase)
 
     beforeSpec { Dispatchers.setMain(testDispatcher) }
     afterSpec { Dispatchers.resetMain() }
@@ -79,7 +75,7 @@ class FavoriteViewModelTest : DescribeSpec({
 
                 viewModel.uiState.value shouldBe FavoriteUiState(
                     selectedCategory = FavoriteCategory.MOVIES,
-                    medias = UiState.Success(listOf(movie.toUiModel()))
+                    medias = UiState.Success(listOf(movie))
                 )
             }
         }
@@ -93,7 +89,7 @@ class FavoriteViewModelTest : DescribeSpec({
 
                 viewModel.uiState.value shouldBe FavoriteUiState(
                     selectedCategory = FavoriteCategory.TV_SHOWS,
-                    medias = UiState.Success(listOf(tvShow.toUiModel()))
+                    medias = UiState.Success(listOf(tvShow))
                 )
             }
         }
@@ -159,7 +155,7 @@ class FavoriteViewModelTest : DescribeSpec({
                 viewModel.onAction(FavoriteUiAction.OnProviderSelected(prime.id))
 
                 viewModel.uiState.value.selectedProviderId shouldBe prime.id
-                viewModel.uiState.value.medias shouldBe UiState.Success(listOf(alien.toUiModel()))
+                viewModel.uiState.value.medias shouldBe UiState.Success(listOf(alien))
             }
         }
 
@@ -173,7 +169,7 @@ class FavoriteViewModelTest : DescribeSpec({
                 viewModel.onAction(FavoriteUiAction.OnProviderSelected(null))
 
                 viewModel.uiState.value.medias shouldBe
-                    UiState.Success(listOf(dune, alien, heat).map { it.toUiModel() })
+                    UiState.Success(listOf(dune, alien, heat))
             }
         }
 
@@ -190,7 +186,7 @@ class FavoriteViewModelTest : DescribeSpec({
                     selectedCategory = FavoriteCategory.TV_SHOWS,
                     providers = listOf(netflix),
                     selectedProviderId = null,
-                    medias = UiState.Success(listOf(dark.toUiModel()))
+                    medias = UiState.Success(listOf(dark))
                 )
             }
         }
@@ -234,7 +230,7 @@ class FavoriteViewModelTest : DescribeSpec({
                 viewModel.onAction(FavoriteUiAction.OnProviderSelected(appleTv.id))
 
                 viewModel.uiState.value.medias shouldBe
-                    UiState.Success(listOf(severance, slowHorses).map { it.toUiModel() })
+                    UiState.Success(listOf(severance, slowHorses))
             }
         }
 
@@ -250,43 +246,16 @@ class FavoriteViewModelTest : DescribeSpec({
     }
 
     describe("onAction") {
-        it("should emit NavigateToDetails with the domain media on OnMediaClick") {
+        it("should emit NavigateToDetails with the clicked media on OnMediaClick") {
             runTest(testDispatcher) {
                 val viewModel = viewModel()
                 backgroundScope.launch { viewModel.uiState.collect {} }
                 val events = mutableListOf<FavoriteUiEvent>()
                 val eventJob = backgroundScope.launch { viewModel.uiEvent.collect { events.add(it) } }
 
-                viewModel.onAction(FavoriteUiAction.OnMediaClick(movie.toUiModel()))
+                viewModel.onAction(FavoriteUiAction.OnMediaClick(movie))
 
                 events shouldBe listOf(FavoriteUiEvent.NavigateToDetails(movie))
-                eventJob.cancel()
-            }
-        }
-
-        it("should delete the favorite on OnDelete") {
-            runTest(testDispatcher) {
-                coEvery { deleteMediaUseCase(movie) } returns Resource.Success(Unit)
-                val viewModel = viewModel()
-                backgroundScope.launch { viewModel.uiState.collect {} }
-
-                viewModel.onAction(FavoriteUiAction.OnDelete(movie.toUiModel()))
-
-                coVerify { deleteMediaUseCase(movie) }
-            }
-        }
-
-        it("should show a toast when the delete fails") {
-            runTest(testDispatcher) {
-                coEvery { deleteMediaUseCase(movie) } returns Resource.Error(LocalException.DatabaseError())
-                val viewModel = viewModel()
-                backgroundScope.launch { viewModel.uiState.collect {} }
-                val events = mutableListOf<FavoriteUiEvent>()
-                val eventJob = backgroundScope.launch { viewModel.uiEvent.collect { events.add(it) } }
-
-                viewModel.onAction(FavoriteUiAction.OnDelete(movie.toUiModel()))
-
-                events shouldBe listOf(FavoriteUiEvent.ShowToast(UiText.StringResource(R.string.delete_media_error)))
                 eventJob.cancel()
             }
         }
