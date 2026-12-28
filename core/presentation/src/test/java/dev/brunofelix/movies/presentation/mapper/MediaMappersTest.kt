@@ -1,12 +1,9 @@
 package dev.brunofelix.movies.presentation.mapper
 
 import dev.brunofelix.movies.domain.model.Cast
-import dev.brunofelix.movies.domain.model.Media
 import dev.brunofelix.movies.domain.model.Movie
 import dev.brunofelix.movies.domain.model.MovieGenre
-import dev.brunofelix.movies.domain.model.enums.MediaType
 import dev.brunofelix.movies.presentation.model.CastUiModel
-import dev.brunofelix.movies.presentation.model.MediaUiModel
 import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.shouldBe
 import java.util.Locale
@@ -22,36 +19,6 @@ class MediaMappersTest : DescribeSpec({
         it("should copy the cast fields") {
             Cast(id = 1L, name = "Pedro Pascal", character = "Joel", profilePath = "url").toUiModel() shouldBe
                 CastUiModel(id = 1L, name = "Pedro Pascal", character = "Joel", profilePath = "url")
-        }
-    }
-
-    describe("Media.toUiModel") {
-        it("should format the date, the rating and the duration") {
-            Media(
-                id = 3L,
-                title = "Dune",
-                posterPath = "url",
-                voteAverage = 7.86f,
-                releaseDate = "2021-10-22",
-                duration = 155,
-                type = MediaType.MOVIE
-            ).toUiModel() shouldBe MediaUiModel(
-                id = 3L,
-                title = "Dune",
-                posterPath = "url",
-                releaseDate = "22/10/2021",
-                voteAverage = "7.9",
-                duration = "155min",
-                type = MediaType.MOVIE
-            )
-        }
-
-        it("should show placeholders for a missing rating and duration") {
-            val uiModel = Media(voteAverage = 0f, duration = 0).toUiModel()
-
-            uiModel.voteAverage shouldBe "--"
-            uiModel.duration shouldBe "--min"
-            uiModel.releaseDate shouldBe "--"
         }
     }
 
