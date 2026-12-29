@@ -72,7 +72,7 @@ fun MovieOverview(
         ) {
             Text(
                 text = overview,
-                color = MaterialTheme.colorScheme.onBackground,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_LINES,
                 overflow = TextOverflow.Ellipsis,
@@ -84,7 +84,7 @@ fun MovieOverview(
             if (isTruncated) {
                 Icon(
                     imageVector = if (isExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                    tint = MaterialTheme.colorScheme.onBackground,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     contentDescription = stringResource(
                         if (isExpanded) R.string.overview_collapse else R.string.overview_expand
                     ),
