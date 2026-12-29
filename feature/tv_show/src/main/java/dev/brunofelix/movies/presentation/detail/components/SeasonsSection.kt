@@ -141,7 +141,7 @@ private fun SeasonRow(
             }
             Icon(
                 imageVector = Icons.Filled.KeyboardArrowDown,
-                tint = MaterialTheme.colorScheme.onBackground,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 contentDescription = stringResource(
                     if (isExpanded) R.string.season_collapse else R.string.season_expand
                 ),

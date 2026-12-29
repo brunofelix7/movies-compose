@@ -73,7 +73,7 @@ internal fun TvShowHeroInfo(
         if (tvShow.genres.isNotEmpty()) {
             Text(
                 text = tvShow.genres.joinToString(SEPARATOR) { it.name },
-                color = MaterialTheme.colorScheme.onBackground,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
                 maxLines = GENRES_MAX_LINES,
