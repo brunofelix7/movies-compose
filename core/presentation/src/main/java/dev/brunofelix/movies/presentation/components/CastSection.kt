@@ -37,6 +37,7 @@ import dev.brunofelix.movies.designsystem.theme.PMovieTheme
 import dev.brunofelix.movies.designsystem.theme.shapeCircle
 import dev.brunofelix.movies.designsystem.theme.size88
 import dev.brunofelix.movies.designsystem.theme.spacing16
+import dev.brunofelix.movies.designsystem.theme.spacing2
 import dev.brunofelix.movies.designsystem.theme.spacing8
 import dev.brunofelix.movies.core.presentation.R
 import dev.brunofelix.movies.presentation.model.CastUiModel
@@ -111,24 +112,27 @@ private fun CastCard(
                 else -> Unit
             }
         }
-        Text(
-            text = cast.name,
-            color = MaterialTheme.colorScheme.onBackground,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            minLines = NAME_LINES,
-            maxLines = NAME_LINES,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = cast.character,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
-            textAlign = TextAlign.Center,
-            minLines = NAME_LINES,
-            maxLines = NAME_LINES,
-            overflow = TextOverflow.Ellipsis
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(spacing2)
+        ) {
+            Text(
+                text = cast.name,
+                color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                maxLines = NAME_LINES,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = cast.character,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                maxLines = NAME_LINES,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
