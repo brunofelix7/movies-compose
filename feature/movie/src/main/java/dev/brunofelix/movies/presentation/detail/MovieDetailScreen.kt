@@ -21,6 +21,7 @@ import dev.brunofelix.movies.designsystem.components.DetailSkeleton
 import dev.brunofelix.movies.designsystem.components.DetailStatusLayout
 import dev.brunofelix.movies.designsystem.components.DetailTopBar
 import dev.brunofelix.movies.designsystem.components.EmptyState
+import dev.brunofelix.movies.designsystem.components.detailPosterHeight
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
 import dev.brunofelix.movies.domain.model.MovieGenre
 import dev.brunofelix.movies.domain.model.WatchAvailability
@@ -31,7 +32,6 @@ import dev.brunofelix.movies.presentation.util.ObserveAsEvents
 import dev.brunofelix.movies.presentation.util.UiState
 import dev.brunofelix.movies.presentation.util.UiText
 import dev.brunofelix.movies.presentation.detail.components.MovieDetailContent
-import dev.brunofelix.movies.presentation.detail.components.moviePosterHeight
 
 private const val COLLAPSE_RANGE_FRACTION = 0.5f
 
@@ -85,7 +85,7 @@ internal fun MovieDetailScreen(
         is UiState.Success -> {
             val movie = movieState.data
             val scrollState = rememberScrollState()
-            val posterHeight = moviePosterHeight()
+            val posterHeight = detailPosterHeight()
             val collapseRange = with(LocalDensity.current) { (posterHeight * COLLAPSE_RANGE_FRACTION).toPx() }
             val collapseFraction = if (collapseRange > 0f) {
                 (scrollState.value / collapseRange).coerceIn(0f, 1f)
