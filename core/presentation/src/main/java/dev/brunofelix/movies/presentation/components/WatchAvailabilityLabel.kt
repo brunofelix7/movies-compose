@@ -38,6 +38,7 @@ import dev.brunofelix.movies.designsystem.theme.shapeRounded8
 import dev.brunofelix.movies.designsystem.theme.size1
 import dev.brunofelix.movies.designsystem.theme.size16
 import dev.brunofelix.movies.designsystem.theme.size20
+import dev.brunofelix.movies.designsystem.theme.size28
 import dev.brunofelix.movies.designsystem.theme.size32
 import dev.brunofelix.movies.designsystem.theme.spacing12
 import dev.brunofelix.movies.designsystem.theme.spacing4
@@ -141,7 +142,7 @@ private fun StreamingIcons(availability: WatchAvailability.Streaming) {
         availability.providers.forEach { provider ->
             WatchProviderLogo(
                 logoUrl = provider.logoPath,
-                size = size32,
+                size = size28,
                 shape = shapeRounded8,
                 contentDescription = provider.name
             )
