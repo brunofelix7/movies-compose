@@ -59,10 +59,10 @@ enum class WatchAvailabilityStyle {
 
 /**
  * Tells where a movie or TV show can be watched: its streaming services, or that it is in
- * theaters, not on streaming, or that the user's region has no streaming data. Services
- * estimated from other regions come with a note saying so.
+ * theaters, not on streaming, or that the user's region has no streaming data.
  *
- * The [WatchAvailabilityStyle.Pills] style also credits JustWatch, the source of the data.
+ * The [WatchAvailabilityStyle.Pills] style also notes the services estimated from other regions
+ * and credits JustWatch, the source of the data; [WatchAvailabilityStyle.Icons] shows only the logos.
  */
 @Composable
 fun WatchAvailabilityLabel(
@@ -148,7 +148,6 @@ private fun StreamingIcons(availability: WatchAvailability.Streaming) {
             )
         }
     }
-    EstimateNote(isEstimated = availability.isEstimated)
 }
 
 @Composable

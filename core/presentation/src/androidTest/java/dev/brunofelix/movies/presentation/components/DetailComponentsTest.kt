@@ -170,6 +170,24 @@ class WatchAvailabilityLabelTest {
     }
 
     @Test
+    fun shouldNotNoteEstimatedProvidersInTheIconsStyle() {
+        composeTestRule.setContent {
+            PMovieTheme {
+                WatchAvailabilityLabel(
+                    availability = WatchAvailability.Streaming(
+                        providers = listOf(WatchProvider(id = 337L, name = "Disney Plus")),
+                        isEstimated = true
+                    ),
+                    style = WatchAvailabilityStyle.Icons
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Disney Plus").assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(R.string.watch_estimate_note)).assertDoesNotExist()
+    }
+
+    @Test
     fun shouldRenderTheStatusWithoutAPillInTheIconsStyle() {
         composeTestRule.setContent {
             PMovieTheme {

@@ -265,7 +265,7 @@ class TvShowHeroInfoTest {
     }
 
     @Test
-    fun shouldShowTheEstimateNoteNextToEstimatedLogos() {
+    fun shouldShowEstimatedLogosWithoutANote() {
         val estimated = WatchAvailability.Streaming(
             providers = listOf(WatchProvider(id = 337L, name = "Disney Plus")),
             isEstimated = true
@@ -275,6 +275,6 @@ class TvShowHeroInfoTest {
         }
 
         composeTestRule.onNodeWithContentDescription("Disney Plus").assertIsDisplayed()
-        composeTestRule.onNodeWithText(context.getString(PresentationR.string.watch_estimate_note)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(context.getString(PresentationR.string.watch_estimate_note)).assertDoesNotExist()
     }
 }
