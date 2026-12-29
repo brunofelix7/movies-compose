@@ -29,8 +29,8 @@ android {
         applicationId = "dev.brunofelix.movies"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.0.1"
+        versionCode = 8
+        versionName = "1.0.2"
         testInstrumentationRunner = "dev.brunofelix.movies.test_util.HiltTestRunner"
 
         vectorDrawables {
