@@ -23,6 +23,7 @@ val size5 = 5.dp
 val size16 = 16.dp
 val size20 = 20.dp
 val size24 = 24.dp
+val size28 = 28.dp
 val size30 = 30.dp
 val size32 = 32.dp
 val size36 = 36.dp
