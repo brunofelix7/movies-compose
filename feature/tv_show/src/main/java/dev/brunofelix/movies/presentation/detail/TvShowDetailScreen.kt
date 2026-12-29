@@ -21,6 +21,7 @@ import dev.brunofelix.movies.designsystem.components.DetailSkeleton
 import dev.brunofelix.movies.designsystem.components.DetailStatusLayout
 import dev.brunofelix.movies.designsystem.components.DetailTopBar
 import dev.brunofelix.movies.designsystem.components.EmptyState
+import dev.brunofelix.movies.designsystem.components.detailPosterHeight
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
 import dev.brunofelix.movies.domain.model.MovieGenre
 import dev.brunofelix.movies.presentation.components.ErrorLayout
@@ -29,10 +30,8 @@ import dev.brunofelix.movies.presentation.util.ObserveAsEvents
 import dev.brunofelix.movies.presentation.util.UiState
 import dev.brunofelix.movies.presentation.util.UiText
 import dev.brunofelix.movies.presentation.detail.components.TvShowDetailContent
-import dev.brunofelix.movies.presentation.detail.components.tvShowPosterHeight
 
 private const val COLLAPSE_RANGE_FRACTION = 0.5f
-private const val SKELETON_INFO_CHIPS = 4
 
 @Composable
 internal fun TvShowDetailRoute(
@@ -73,7 +72,7 @@ internal fun TvShowDetailScreen(
     when (val tvShowState = uiState.tvShow) {
         is UiState.Initial -> Unit
         is UiState.Loading -> DetailStatusLayout(modifier = modifier, onBackClick = onBack) {
-            DetailSkeleton(infoChipCount = SKELETON_INFO_CHIPS)
+            DetailSkeleton(hasSeasons = true)
         }
         is UiState.Error -> DetailStatusLayout(modifier = modifier, onBackClick = onBack) {
             ErrorLayout(errorMessage = tvShowState.uiText, onRetry = { onAction(TvShowDetailUiAction.OnRetry) })
@@ -84,7 +83,7 @@ internal fun TvShowDetailScreen(
         is UiState.Success -> {
             val tvShow = tvShowState.data
             val scrollState = rememberScrollState()
-            val posterHeight = tvShowPosterHeight()
+            val posterHeight = detailPosterHeight()
             val collapseRange = with(LocalDensity.current) { (posterHeight * COLLAPSE_RANGE_FRACTION).toPx() }
             val collapseFraction = if (collapseRange > 0f) {
                 (scrollState.value / collapseRange).coerceIn(0f, 1f)

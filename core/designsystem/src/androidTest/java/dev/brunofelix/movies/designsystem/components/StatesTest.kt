@@ -2,12 +2,14 @@ package dev.brunofelix.movies.designsystem.components
 
 import android.content.Context
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.brunofelix.movies.core.designsystem.R
@@ -81,6 +83,33 @@ class DetailSkeletonTest {
         composeTestRule.setContent { PMovieTheme { DetailSkeleton() } }
 
         composeTestRule.onNodeWithTag(DETAIL_SKELETON_TEST_TAG).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(DETAIL_SKELETON_SEASONS_TEST_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun shouldIncludeTheSeasonsWhenTheMediaHasThem() {
+        composeTestRule.setContent { PMovieTheme { DetailSkeleton(hasSeasons = true) } }
+
+        composeTestRule.onNodeWithTag(DETAIL_SKELETON_SEASONS_TEST_TAG).assertExists()
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+class DetailPosterTest {
+
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    @Test
+    fun shouldKeepThePosterRatioMinusTheTrim() {
+        var height = 0.dp
+        var screenWidth = 0.dp
+        composeTestRule.setContent {
+            height = detailPosterHeight()
+            screenWidth = LocalConfiguration.current.screenWidthDp.dp
+        }
+
+        composeTestRule.runOnIdle { height shouldBe screenWidth * 1.5f - 16.dp }
     }
 }
 
