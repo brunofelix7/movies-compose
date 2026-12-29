@@ -2,7 +2,7 @@
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -19,6 +19,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,11 +33,14 @@ import dev.brunofelix.movies.designsystem.components.SectionCard
 import dev.brunofelix.movies.designsystem.components.SectionCardStyle
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
 import dev.brunofelix.movies.designsystem.theme.size20
-import dev.brunofelix.movies.designsystem.theme.spacing4
 import dev.brunofelix.movies.designsystem.theme.spacing8
 import dev.brunofelix.movies.core.presentation.R
 
 private const val COLLAPSED_LINES = 3
+
+/** Where the fade of the collapsed overview starts and turns fully transparent, as fractions of its height. */
+private const val FADE_START = 0.3f
+private const val FADE_END = 0.85f
 
 /**
  * Empty space the Material arrow icons leave under the chevron. The section reports itself this
@@ -40,8 +49,8 @@ private const val COLLAPSED_LINES = 3
 private val ARROW_GLYPH_INSET = spacing8
 
 /**
- * Overview collapsed to three lines. When the text doesn't fit, an arrow shows up under it and
- * tapping anywhere on the text or the arrow expands or collapses it.
+ * Overview collapsed to three lines. When the text doesn't fit, it fades out at the bottom under
+ * an arrow, and tapping anywhere on the text or the arrow expands or collapses it.
  */
 @Composable
 fun MovieOverview(
@@ -62,7 +71,7 @@ fun MovieOverview(
             }
         }
     ) {
-        Column(
+        Box(
             modifier = Modifier.clickable(
                 enabled = isTruncated,
                 interactionSource = null,
@@ -75,11 +84,19 @@ fun MovieOverview(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
                 maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_LINES,
-                overflow = TextOverflow.Ellipsis,
+                overflow = TextOverflow.Clip,
                 onTextLayout = { result ->
                     if (!isExpanded) isTruncated = result.hasVisualOverflow
                 },
-                modifier = Modifier.animateContentSize()
+                modifier = Modifier
+                    .animateContentSize()
+                    .then(
+                        when {
+                            !isTruncated -> Modifier
+                            isExpanded -> Modifier.padding(bottom = size20)
+                            else -> Modifier.fadeOutBottom()
+                        }
+                    )
             )
             if (isTruncated) {
                 Icon(
@@ -89,8 +106,7 @@ fun MovieOverview(
                         if (isExpanded) R.string.overview_collapse else R.string.overview_expand
                     ),
                     modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = spacing4)
+                        .align(Alignment.BottomCenter)
                         .clickable(
                             interactionSource = null,
                             indication = ripple(bounded = false, radius = size20),
@@ -101,6 +117,17 @@ fun MovieOverview(
         }
     }
 }
+
+/** Fades the content out towards its bottom edge, whatever is drawn behind it. */
+private fun Modifier.fadeOutBottom(): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            brush = Brush.verticalGradient(FADE_START to Color.Black, FADE_END to Color.Transparent),
+            blendMode = BlendMode.DstIn
+        )
+    }
 
 @Preview
 @Composable
