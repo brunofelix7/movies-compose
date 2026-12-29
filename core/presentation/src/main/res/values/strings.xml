@@ -17,6 +17,8 @@
 
     <!-- Details -->
     <string name="overview">Overview</string>
+    <string name="overview_expand">Expand overview</string>
+    <string name="overview_collapse">Collapse overview</string>
     <string name="trailer">Trailer</string>
     <string name="cast_title">Cast</string>
     <string name="watch_available_on">Available on</string>

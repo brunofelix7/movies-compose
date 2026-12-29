@@ -68,6 +68,20 @@ class MovieOverviewTest {
 
         composeTestRule.onNodeWithText(context.getString(R.string.overview)).assertIsDisplayed()
         composeTestRule.onNodeWithText("A desert planet.").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.overview_expand)).assertDoesNotExist()
+    }
+
+    @Test
+    fun shouldExpandAndCollapseALongOverview() {
+        val longOverview = List(40) { "A desert planet ruled by a ruthless emperor." }.joinToString(" ")
+        composeTestRule.setContent {
+            PMovieTheme { MovieOverview(overview = longOverview) }
+        }
+
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.overview_expand)).performClick()
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.overview_collapse)).performClick()
+
+        composeTestRule.onNodeWithContentDescription(context.getString(R.string.overview_expand)).assertExists()
     }
 }
 

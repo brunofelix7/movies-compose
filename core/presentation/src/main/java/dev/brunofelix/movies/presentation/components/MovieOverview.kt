@@ -1,33 +1,103 @@
 ﻿package dev.brunofelix.movies.presentation.components
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import dev.brunofelix.movies.designsystem.components.SectionCard
 import dev.brunofelix.movies.designsystem.components.SectionCardStyle
 import dev.brunofelix.movies.designsystem.theme.PMovieTheme
+import dev.brunofelix.movies.designsystem.theme.size20
+import dev.brunofelix.movies.designsystem.theme.spacing4
+import dev.brunofelix.movies.designsystem.theme.spacing8
 import dev.brunofelix.movies.core.presentation.R
 
+private const val COLLAPSED_LINES = 3
+
+/**
+ * Empty space the Material arrow icons leave under the chevron. The section reports itself this
+ * much shorter, so the gap below it looks the same as under the other sections.
+ */
+private val ARROW_GLYPH_INSET = spacing8
+
+/**
+ * Overview collapsed to three lines. When the text doesn't fit, an arrow shows up under it and
+ * tapping anywhere on the text or the arrow expands or collapses it.
+ */
 @Composable
 fun MovieOverview(
     overview: String,
     modifier: Modifier = Modifier
 ) {
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
+    var isTruncated by remember { mutableStateOf(false) }
+
     SectionCard(
         title = stringResource(R.string.overview),
         style = SectionCardStyle.Plain,
-        modifier = modifier
+        modifier = modifier.layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            val bottomTrim = if (isTruncated) ARROW_GLYPH_INSET.roundToPx() else 0
+            layout(placeable.width, placeable.height - bottomTrim) {
+                placeable.place(0, 0)
+            }
+        }
     ) {
-        Column {
+        Column(
+            modifier = Modifier.clickable(
+                enabled = isTruncated,
+                interactionSource = null,
+                indication = null,
+                onClick = { isExpanded = !isExpanded }
+            )
+        ) {
             Text(
                 text = overview,
                 color = MaterialTheme.colorScheme.onBackground,
-                style = MaterialTheme.typography.bodyLarge
+                style = MaterialTheme.typography.bodyLarge,
+                maxLines = if (isExpanded) Int.MAX_VALUE else COLLAPSED_LINES,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { result ->
+                    if (!isExpanded) isTruncated = result.hasVisualOverflow
+                },
+                modifier = Modifier.animateContentSize()
             )
+            if (isTruncated) {
+                Icon(
+                    imageVector = if (isExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    contentDescription = stringResource(
+                        if (isExpanded) R.string.overview_collapse else R.string.overview_expand
+                    ),
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = spacing4)
+                        .clickable(
+                            interactionSource = null,
+                            indication = ripple(bounded = false, radius = size20),
+                            onClick = { isExpanded = !isExpanded }
+                        )
+                )
+            }
         }
     }
 }

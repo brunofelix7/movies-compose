@@ -17,6 +17,8 @@
 
     <!-- Details -->
     <string name="overview">Sinopsis</string>
+    <string name="overview_expand">Expandir sinopsis</string>
+    <string name="overview_collapse">Contraer sinopsis</string>
     <string name="trailer">Tráiler</string>
     <string name="cast_title">Reparto</string>
     <string name="watch_available_on">Disponible en</string>
